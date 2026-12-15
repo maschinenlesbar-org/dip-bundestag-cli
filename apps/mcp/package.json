@@ -51,11 +51,12 @@
     "access": "public"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0"
+    "@modelcontextprotocol/server": "2.5.0"
   },
   "bundleDependencies": [
     "@modelcontextprotocol/server",
     "@modelcontextprotocol/core",
-    "zod"
+    "zod",
+    "@opentelemetry/api"
   ]
 }

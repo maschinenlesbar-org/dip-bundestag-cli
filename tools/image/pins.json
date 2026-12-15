@@ -1,6 +1,6 @@
 {
   "comment": "Images the image tooling runs, each pinned by the digest of its multi-arch index (checked 2026-11-18; base 2026-11-23). Bump them in the deps round; a new base digest is how a Node or Debian security fix reaches the images.",
-  "base": "gcr.io/distroless/nodejs24-debian13:nonroot@sha256:39b0407357c9fadf1a9708d22088f02de21f0e1e8a688474eea2d8701e7d5693",
+  "base": "gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe",
   "buildkit": "moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb",
   "registry": "registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373",
   "skopeo": "quay.io/skopeo/stable:v1.20.0@sha256:47853bb9fb24202af9110531ebd6e43c5f97701254ca290596640290d17942f4",
@@ -11,12 +11,12 @@
   "tools": {
     "comment": "Release binaries of the SBOM tool and the scanner, pinned by sha256 from each release's checksums file; versions at least two weeks old when pinned (Trivy's tags were hijacked in March 2026).",
     "syft": {
-      "version": "1.56.0",
-      "linux_amd64": "1c2493cfcf52d3367d6cb25780d9190c111c2219c34c820574c43e8bae15c528"
+      "version": "1.57.2",
+      "linux_amd64": "ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b"
     },
     "grype": {
-      "version": "0.121.1",
-      "linux_amd64": "bc3ea3f9e6fd56ac781c08c6c5e614271b79f438200757f6932085c19b0a4657"
+      "version": "0.122.1",
+      "linux_amd64": "f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538"
     }
   }
 }

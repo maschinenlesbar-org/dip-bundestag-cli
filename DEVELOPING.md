@@ -765,7 +765,7 @@ own host, also under `--base-url` (the credential context carries no base URL).
 | `src/mcp/stdio.ts` | stdio that answers the requests it has read when stdin ends, and a line that isn't JSON-RPC with an error (-32700, -32600) and a WARN record. |
 | `src/mcp/config.ts`, `run.ts`, `index.ts` | Options (`node:util` parseArgs), argv -> exit code, the bin (console into log records, SIGINT/SIGTERM, stdin's end; the environment and the credentials file for the key, from here only). |
 
-The protocol is the SDK's: `@modelcontextprotocol/server` 2.4.0, bundled with its core and zod
+The protocol is the SDK's: `@modelcontextprotocol/server` 2.5.0, bundled with its core, zod and `@opentelemetry/api` (telemetry stays off)
 (prepack). It serves the 2026-07-28 revision and the 2025 handshake (2025-11-25, 2025-06-18)
 statelessly, on stdio (`serveStdio`) and HTTP. The SDK bundles AJV 8.18 into its own code to
 validate tool arguments against the input schemas; an SBOM doesn't list that copy.
@@ -800,7 +800,7 @@ traps' variants (paging with the filter on every cursor and the page limit, only
 matching, names in other orders and with titles, a name found only in the term's list, a minister
 without Fraktion, `find` across line-end hyphenation, a document without text, the date filters'
 forms, unknown filters). `tools/interop/` checks the built server against the official client
-2.4.0 (stdio and HTTP; legacy, auto and pinned 2026-07-28) in ci.yml's `interop` job, with its own
+2.5.0 (stdio and HTTP; legacy, auto and pinned 2026-07-28) in ci.yml's `interop` job, with its own
 lockfile; `interop.json` gives both servers a test key (`env`) and answers Vorgang 298723 with its
 positions, person 1502 and Drucksache 20/6875.
 
