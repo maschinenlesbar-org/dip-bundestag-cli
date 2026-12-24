@@ -871,7 +871,7 @@ npm run serve                        # http://127.0.0.1:4000/dip-bundestag-cli/
 
 ## License
 
-Dual-licensed under **[AGPL-3.0-or-later](LICENSE)** or a commercial license —
+Licensed under **[AGPL-3.0-or-later](LICENSE)** —
 see **[LICENSING.md](LICENSING.md)**. This project does **not** accept external
 code contributions; see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 

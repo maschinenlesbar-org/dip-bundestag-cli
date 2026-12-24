@@ -38,8 +38,8 @@ home:
   data_title: The tool, not the data
   data_text: >-
     The data comes from the provider behind the API, under its own terms — see
-    <a href="%url%">DATA_LICENSE.md</a>. The code is dual-licensed AGPL-3.0-or-later or
-    commercial — see <a href="%licensing%">LICENSING.md</a>.
+    <a href="%url%">DATA_LICENSE.md</a>. The code is licensed under
+    AGPL-3.0-or-later — see <a href="%licensing%">LICENSING.md</a>.
   version: Version
   english_note: ""
 
@@ -98,4 +98,4 @@ footer:
     Part of <a href="%org_url%">maschinenlesbar.org</a> — open German public-sector APIs on the
     command line
   plugins: Claude Code plugins
-  license: AGPL-3.0-or-later or commercial
+  license: AGPL-3.0-or-later

@@ -38,8 +38,8 @@ home:
   data_title: Das Werkzeug, nicht die Daten
   data_text: >-
     Die Daten stammen vom Anbieter hinter der API und unterliegen dessen Bedingungen – siehe
-    <a href="%url%">DATA_LICENSE.md</a>. Der Code steht unter AGPL-3.0-or-later oder einer
-    kommerziellen Lizenz – siehe <a href="%licensing%">LICENSING.md</a>.
+    <a href="%url%">DATA_LICENSE.md</a>. Der Code steht unter AGPL-3.0-or-later –
+    siehe <a href="%licensing%">LICENSING.md</a>.
   version: Version
   english_note: >-
     Die Beschreibungen der Befehle stammen direkt aus der CLI und sind englisch.
@@ -99,4 +99,4 @@ footer:
     Teil von <a href="%org_url%">maschinenlesbar.org</a> – offene APIs aus Staat und Verwaltung
     auf der Kommandozeile
   plugins: Plugins für Claude Code
-  license: AGPL-3.0-or-later oder kommerziell
+  license: AGPL-3.0-or-later

@@ -133,5 +133,4 @@ focused, give it a `description` with concrete trigger phrases, and follow the
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE) © Sebastian Schürmann. See [LICENSING.md](LICENSING.md) for
-the dual-licensing / commercial option.
+[AGPL-3.0-or-later](LICENSE) © Sebastian Schürmann. See [LICENSING.md](LICENSING.md).

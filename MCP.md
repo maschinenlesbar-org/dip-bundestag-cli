@@ -194,7 +194,7 @@ its end, where the reason is).
 
 ## Licence
 
-Code: AGPL-3.0-or-later or commercial
+Code: AGPL-3.0-or-later
 ([LICENSING.md](https://github.com/maschinenlesbar-org/dip-bundestag-cli/blob/main/LICENSING.md)).
 Data: the Deutscher Bundestag's, served live, under its own terms, the "Nutzungsbedingungen für
 DIP" (27.02.2023), not an open licence: the API data may be reused and processed with the source
