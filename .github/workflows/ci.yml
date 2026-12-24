@@ -53,8 +53,10 @@ jobs:
       # node_modules/commander empty in openka-cli, issue #1). The pack must also leave
       # nothing behind: prepack's copies in the app's node_modules would shadow the
       # workspace symlinks.
+      # zizmor's adhoc-packages audit flags the global install below; it is intended: it
+      # installs the tarball this job just packed, offline, so nothing comes from the registry.
       - name: Packed tarballs install globally
-        run: |
+        run: | # zizmor: ignore[adhoc-packages]
           # Every published app (apps/* that is not private): pack it, check the pack left
           # nothing behind, install it globally with the registry out of reach, run each bin.
           for app in apps/*/; do
