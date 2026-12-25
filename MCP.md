@@ -21,8 +21,12 @@ This installs the **`dip-mcp`** command (Node.js 22.12+). Or run the container i
 linux/amd64 and linux/arm64, which needs no Node.js:
 
 ```bash
-docker run -i --rm ghcr.io/maschinenlesbar-org/dip-bundestag-mcp:latest
+docker run -i --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  ghcr.io/maschinenlesbar-org/dip-bundestag-mcp:latest
 ```
+
+The flags keep the container's file system read-only, drop every Linux capability and rule out
+gaining privileges; the server needs none of them, and every release is smoke-tested that way.
 
 ## API key
 
@@ -47,7 +51,7 @@ When DIP refuses the key (HTTP 401), the error says what to do for where the key
 public key the server obtained was renewed, and a restart obtains the current one; a key from
 DIP_API_KEY or the credentials file is read again at a restart, so replace it (`dip obtain-key`
 prints the current one) or remove it so that the server obtains the public key. In a container without network access to content.dip.bundestag.de, pass the
-key: `docker run -i --rm -e DIP_API_KEY ghcr.io/…`.
+key: `docker run -i --rm --read-only --cap-drop ALL --security-opt no-new-privileges -e DIP_API_KEY ghcr.io/…`.
 
 ## Connect a client
 
@@ -58,7 +62,8 @@ The server speaks MCP on stdio by default.
 ```bash
 claude mcp add dip -- dip-mcp
 # or with the image:
-claude mcp add dip -- docker run -i --rm ghcr.io/maschinenlesbar-org/dip-bundestag-mcp:latest
+claude mcp add dip -- docker run -i --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  ghcr.io/maschinenlesbar-org/dip-bundestag-mcp:latest
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`)
@@ -86,7 +91,7 @@ claude mcp add --transport http dip http://127.0.0.1:3000/mcp
 The public key is public, so HTTP needs no authentication for it; a personal key set in
 `DIP_API_KEY` would be used for every caller, so keep such a server to yourself. In a container,
 publish the port on loopback only:
-`docker run --rm -p 127.0.0.1:3000:3000 ghcr.io/maschinenlesbar-org/dip-bundestag-mcp:latest --transport http --host 0.0.0.0 --allowed-hosts localhost,127.0.0.1`.
+`docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:3000:3000 ghcr.io/maschinenlesbar-org/dip-bundestag-mcp:latest --transport http --host 0.0.0.0 --allowed-hosts localhost,127.0.0.1`.
 
 For scripts and shared configs, pin a release and its digest from the
 [release notes](https://github.com/maschinenlesbar-org/dip-bundestag-cli/releases) instead of
