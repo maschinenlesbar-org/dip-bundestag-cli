@@ -11,6 +11,9 @@
 ARG BASE_IMAGE
 
 FROM ${BASE_IMAGE} AS base
+# The base's nonroot user, stated here too, so that a base without one can't make the images run
+# as root. smoke.mjs checks it, without --user.
+USER 65532:65532
 
 FROM base AS cli
 ADD app.tgz /opt/

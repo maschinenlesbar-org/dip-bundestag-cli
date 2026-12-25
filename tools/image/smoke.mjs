@@ -1,11 +1,12 @@
 // Smoke-test an app's image (cli or mcp) the way users run it: read-only, no capabilities, an arbitrary uid,
-// bounded memory and processes. What is repo-specific (a request command and the mock's
+// bounded memory and processes. First as it ships: its configured user, and the process's uid and
+// gid without --user, must be the Dockerfile's USER 65532:65532. What is repo-specific (a request command and the mock's
 // answers) is in tools/image/smoke.json.
 //
 //   node tools/image/smoke.mjs --app cli --image 127.0.0.1:5000/<topic>-cli@sha256:…
 //   node tools/image/smoke.mjs --app mcp --image 127.0.0.1:5000/<topic>-mcp@sha256:…
 //
-// Both: --version is the image's version label. CLI: --help exits 0; with --network none the
+// Both: --version (run as the image ships) is the image's version label. CLI: --help exits 0; with --network none the
 // command fails with the network exit code and exactly one ERROR record on stderr; against a
 // mock upstream on an internal network the command succeeds; `docker stop` ends a call that
 // waits on the upstream within 5 s with 143 (SIGTERM), not the kill after 10 s. MCP: an
@@ -30,7 +31,11 @@ const id = randomBytes(4).toString("hex");
 const network = `smoke-${id}`;
 const mock = `smoke-mock-${id}`;
 const waiting = `smoke-stop-${id}`;
+// The user the Dockerfile's USER line sets: the distroless base's nonroot user.
+const SHIPPED_USER = "65532:65532";
 const hardened = ["--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", "512m", "--pids-limit", "64", "--user", "12345:12345"];
+// The same flags without --user: the image as it ships.
+const asShipped = hardened.slice(0, hardened.indexOf("--user"));
 const docker = (dockerArgs, options = {}) => run("docker", dockerArgs, { env, ...options });
 const ok = (label) => process.stdout.write(`ok ${label}\n`);
 const check = (label, condition, detail) => (condition ? ok(label) : fail(`${label}: ${detail}`));
@@ -72,7 +77,14 @@ function waitForLog(container, text) {
 if (docker(["image", "inspect", image], { allowFail: true }).status !== 0) docker(["pull", "--quiet", image]);
 try {
   const version = docker(["image", "inspect", "--format", '{{ index .Config.Labels "org.opencontainers.image.version" }}', image]).stdout.trim();
-  const printed = docker(["run", "--rm", ...hardened, image, "--version"], { allowFail: true });
+  const configured = docker(["image", "inspect", "--format", "{{ .Config.User }}", image]).stdout.trim();
+  check(`the image's user is ${SHIPPED_USER}`, configured === SHIPPED_USER, `configured user ${JSON.stringify(configured)}`);
+  const ids = docker(
+    ["run", "--rm", ...asShipped, "--network", "none", "--entrypoint", "/nodejs/bin/node", image, "-e", 'process.stdout.write(process.getuid() + ":" + process.getgid())'],
+    { allowFail: true },
+  );
+  check(`without --user the process runs as ${SHIPPED_USER}`, ids.status === 0 && ids.stdout === SHIPPED_USER, `exit ${ids.status}, printed ${JSON.stringify(ids.stdout)}, stderr ${JSON.stringify(ids.stderr.slice(0, 300))}`);
+  const printed = docker(["run", "--rm", ...asShipped, image, "--version"], { allowFail: true });
   check("--version", printed.status === 0 && printed.stdout.trim() === version, `exit ${printed.status}, printed ${JSON.stringify(printed.stdout)}, label ${version}`);
   if (args.app === "mcp") {
     await smokeMcp();
@@ -137,7 +149,7 @@ async function smokeMcp() {
       writeFileSync(join(tokenDir, "token"), `${token}\n`, { mode: 0o600 });
       tokenArgs = ["--auth-token-file", "/run/secrets/mcp-token"];
       const owner = `${process.getuid()}:${process.getgid()}`;
-      runAs = [...hardened.slice(0, hardened.indexOf("--user")), "--user", owner, "-v", `${join(tokenDir, "token")}:/run/secrets/mcp-token:ro`];
+      runAs = [...asShipped, "--user", owner, "-v", `${join(tokenDir, "token")}:/run/secrets/mcp-token:ro`];
     }
     docker(["run", "--detach", "--name", http, ...runAs, "-p", "127.0.0.1::3000", image, "--transport", "http", "--host", "0.0.0.0", "--allowed-hosts", "localhost,127.0.0.1", ...tokenArgs]);
     const port = docker(["port", http, "3000/tcp"]).stdout.trim().split("\n")[0]?.split(":").pop();

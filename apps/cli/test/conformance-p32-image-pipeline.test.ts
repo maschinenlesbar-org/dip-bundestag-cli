@@ -5,6 +5,8 @@
 // - The attest job checks out nothing and has exactly the permissions attesting needs.
 // - The release job checks the archive against the image job's digest.
 // - Every image and tool is pinned by digest or sha256; the Dockerfile pulls no frontend.
+// - The images run as the non-root uid 65532 by the Dockerfile's own USER line, on a nonroot
+//   base, and smoke.mjs checks that user as the image ships, not only under --user.
 // - publish.yml publishes the release's own files (one npm job per app) and pushes the images
 //   with the run's own token.
 // Shared across the repos with images; only the adapter differs.
@@ -109,6 +111,19 @@ test("every image and tool is pinned, and the workflows' registry service matche
 
 test("the Dockerfile pulls no frontend: no syntax directive", () => {
   assert.doesNotMatch(read("tools/image/Dockerfile"), /^#\s*syntax\s*=/im);
+});
+
+test("the images run as the non-root uid 65532 by their own USER line, and the smoke test checks it as shipped", () => {
+  const dockerfile = read("tools/image/Dockerfile").replace(/^\s*#.*$/gm, "");
+  const stages = dockerfile.split(/^FROM\s+/m).slice(1);
+  assert.match(stages[0] ?? "", /^\S+ AS base\s*$[\s\S]*^USER 65532:65532\s*$/m, "the base stage sets USER 65532:65532");
+  assert.deepEqual([...dockerfile.matchAll(/^USER\s+(\S+)/gm)].map((m) => m[1]), ["65532:65532"], "no other USER line");
+  for (const stage of stages.slice(1)) assert.match(stage, /^base AS /, "every app stage builds on base, so inherits its user");
+  assert.match(pins.base, /:nonroot@sha256:[0-9a-f]{64}$/, "the base is a nonroot variant");
+  const smoke = read("tools/image/smoke.mjs");
+  assert.match(smoke, /^const SHIPPED_USER = "65532:65532";$/m, "smoke.mjs knows the shipped user");
+  assert.match(smoke, /\{\{ \.Config\.User \}\}/, "smoke.mjs reads the image's configured user");
+  assert.match(smoke, /"run", "--rm", \.\.\.asShipped,/, "smoke.mjs runs the image without --user");
 });
 
 const publishJobs = jobs(read(".github/workflows/publish.yml"));
