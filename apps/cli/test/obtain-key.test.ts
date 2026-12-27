@@ -5,6 +5,10 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CredentialStore } from "../src/cli/credentials.js";
 import { run } from "../src/cli/run.js";
 import { DipClient } from "@maschinenlesbar.org/dip-bundestag-client/internal/client";
 import type { CliDeps } from "../src/cli/io.js";
@@ -176,6 +180,44 @@ test("obtain-key --export emits a quoted, eval-safe export line", async () => {
   const code = await run(["obtain-key", "--export"], cli.deps);
   assert.equal(code, 0);
   assert.deepEqual(cli.out, [`export ${API_KEY_ENV_VAR}='${KEY}'`]);
+});
+
+test("obtain-key --save stores the verified key, replaces the old one and shows neither", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dip-save-"));
+  try {
+    const store = new CredentialStore(join(dir, "dip-bundestag", "credentials"));
+    store.set("api-key", STALE_KEY);
+    // A rejected key is never stored, and the stored one stays.
+    const dead = makeCli(responder([]));
+    assert.equal(await run(["obtain-key", "--save"], { ...dead.deps, credentials: () => store }), 1);
+    assert.equal(store.stored("api-key")?.value, STALE_KEY);
+
+    const cli = makeCli(responder([KEY]));
+    assert.equal(await run(["obtain-key", "--save"], { ...cli.deps, credentials: () => store }), 0);
+    assert.equal(store.stored("api-key")?.value, KEY);
+    assert.deepEqual(cli.out, []);
+    const err = untimed(cli.err.join("\n"));
+    assert.match(err, /^INFO  \[dip\.config\] Stored api-key \(.+….+\) in .*credentials\.$/m);
+    assert.ok(!err.includes(KEY) && !err.includes(STALE_KEY), err);
+
+    // The next run uses it.
+    const next = makeCli(responder([KEY]));
+    assert.equal(await run(["vorgang", "list"], { ...next.deps, credentials: () => store }), 0);
+    assert.equal(next.mt.last().headers?.["Authorization"], `ApiKey ${KEY}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("obtain-key --save with --export, or without a credentials file, fails before any request", async () => {
+  const both = makeCli(responder([KEY]));
+  assert.equal(await run(["obtain-key", "--save", "--export"], both.deps), 2);
+  const none = makeCli(responder([KEY]));
+  assert.equal(await run(["obtain-key", "--save"], none.deps), 1);
+  for (const cli of [both, none]) {
+    assert.equal(cli.mt.calls.length, 0);
+    assert.deepEqual(cli.out, []);
+  }
 });
 
 test("a rejected key exits non-zero and prints nothing on stdout", async () => {

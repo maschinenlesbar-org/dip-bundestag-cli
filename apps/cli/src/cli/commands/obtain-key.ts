@@ -1,4 +1,5 @@
 import type { Command } from "commander";
+import { storeCredential, storeOf } from "../credentials.js";
 import { logOf, type CliDeps } from "../io.js";
 import {
   API_KEY_ENV_VAR,
@@ -12,7 +13,8 @@ import { DEFAULT_BASE_URL } from "@maschinenlesbar.org/dip-bundestag-client/inte
 import { DipUsageError, redactUrl } from "@maschinenlesbar.org/dip-bundestag-client/internal/errors";
 
 /**
- * `obtain-key` — read the published DIP key, prove it works, and print it.
+ * `obtain-key` — read the published DIP key, prove it works, and print it (or, with
+ * `--save`, store it in the credentials file and print only where it went).
  *
  * Deliberately does NOT build a client: it must work before a key exists. stdout
  * carries only the key (so `$(...)` composes); everything else goes to stderr.
@@ -26,6 +28,7 @@ export function registerObtainKeyCommands(program: Command, deps: CliDeps): void
         `published key is accepted the command fails and points at ${HELP_PAGE_URL}.`,
     )
     .option("--export", `print "export ${API_KEY_ENV_VAR}=<key>" for use with eval`)
+    .option("--save", "store the key in the credentials file (as `dip config set api-key` does) instead of printing it")
     .option("--no-verify", "skip the live check and print the published candidate unchecked")
     .action(async (...args: unknown[]) => {
       const command = args[args.length - 1] as Command;
@@ -38,6 +41,11 @@ export function registerObtainKeyCommands(program: Command, deps: CliDeps): void
           "obtain-key does not write files: it prints the key on stdout, so redirect that " +
             "instead of using --output.",
         );
+      }
+      if (opts["save"] === true) {
+        if (opts["export"] === true) throw new DipUsageError("--save stores the key instead of printing it, so it cannot be combined with --export.");
+        // Before any request: a run without a credentials file has nowhere to put the key.
+        storeOf(deps);
       }
       const baseUrl = (global.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
       // Every global request option the client gets (base URL, timeout, size cap,
@@ -70,6 +78,7 @@ export function registerObtainKeyCommands(program: Command, deps: CliDeps): void
             `${HELP_PAGE_URL} or request a personal key from ${KEY_CONTACT}.`,
         );
       }
+      if (opts["save"] === true) return storeCredential(deps, "api-key", key);
       deps.io.out(opts["export"] ? `export ${API_KEY_ENV_VAR}=${shellQuoteSingle(key)}` : key);
     });
 }
