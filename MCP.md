@@ -35,11 +35,13 @@ DIP wants `Authorization: ApiKey …`. The Bundestag publishes a public key on i
 personal key is available from parlamentsdokumentation@bundestag.de. **No key is bundled.** The
 server takes it, at the first tool call, from:
 
-1. `DIP_API_KEY` in its environment (what an MCP client's config sets);
-2. else the key stored with `dip config set api-key` (the CLI's credentials file,
+1. `DIP_API_KEY` in its environment (what an MCP client's config sets), or `DIP_API_KEY_FILE` naming
+   a file that holds it (setting both is an error);
+2. else a file named `api-key` in `$CREDENTIALS_DIRECTORY` (systemd's `LoadCredential=`);
+3. else the key stored with `dip config set api-key` (the CLI's credentials file,
    `$XDG_CONFIG_HOME/dip-bundestag/credentials`, else `~/.config/dip-bundestag/credentials`; a file
-   others can read is refused, naming the fix);
-3. else it obtains the published key from the document behind the help page and **verifies it
+   others can read is refused, naming the fix; a helper command stored there is run);
+4. else it obtains the published key from the document behind the help page and **verifies it
    against the live API** before using it, as `dip obtain-key` does (the machine-readable sources
    have lagged behind the current key), so a renewed key needs no new release.
 
@@ -49,9 +51,27 @@ longer word of the data). The server takes no key on its command line. A lookup 
 source unreachable, no published key accepted) is that call's error, and the next call tries again.
 When DIP refuses the key (HTTP 401), the error says what to do for where the key came from: a
 public key the server obtained was renewed, and a restart obtains the current one; a key from
-DIP_API_KEY or the credentials file is read again at a restart, so replace it (`dip obtain-key`
+DIP_API_KEY, a mounted file or the credentials file is read again at a restart, so replace it (`dip obtain-key`
 prints the current one) or remove it so that the server obtains the public key. In a container without network access to content.dip.bundestag.de, pass the
 key: `docker run -i --rm --read-only --cap-drop ALL --security-opt no-new-privileges -e DIP_API_KEY ghcr.io/…`.
+
+`DIP_API_KEY_FILE` keeps a personal key out of the client's config and of `docker inspect`. With
+Docker Compose:
+
+```yaml
+services:
+  dip-mcp:
+    image: ghcr.io/maschinenlesbar-org/dip-bundestag-mcp:latest
+    command: ["--transport", "http", "--host", "0.0.0.0", "--allowed-hosts", "localhost,127.0.0.1"]
+    ports: ["127.0.0.1:3000:3000"]
+    read_only: true
+    environment:
+      DIP_API_KEY_FILE: /run/secrets/api-key
+    secrets: [api-key]
+secrets:
+  api-key:
+    file: ./api-key.txt   # readable by the user the container runs as
+```
 
 ## Connect a client
 
@@ -88,8 +108,8 @@ dip-mcp --transport http            # http://127.0.0.1:3000/mcp
 claude mcp add --transport http dip http://127.0.0.1:3000/mcp
 ```
 
-The public key is public, so HTTP needs no authentication for it; a personal key set in
-`DIP_API_KEY` would be used for every caller, so keep such a server to yourself. In a container,
+The public key is public, so HTTP needs no authentication for it; a personal key given to the
+server would be used for every caller, so keep such a server to yourself. In a container,
 publish the port on loopback only:
 `docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:3000:3000 ghcr.io/maschinenlesbar-org/dip-bundestag-mcp:latest --transport http --host 0.0.0.0 --allowed-hosts localhost,127.0.0.1`.
 

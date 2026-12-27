@@ -116,6 +116,8 @@ export function keyHint(source: KeySource | undefined): string {
   switch (source) {
     case "env":
       return "DIP refused the API key in DIP_API_KEY: replace it with the current one (`dip obtain-key` prints it), or remove DIP_API_KEY from the server's environment so that the server obtains the public key, and restart the server.";
+    case "mounted":
+      return "DIP refused the API key in the file mounted for the server (DIP_API_KEY_FILE or a systemd credential): put the current one there (`dip obtain-key` prints it), or remove it so that the server obtains the public key, and restart the server.";
     case "file":
       return "DIP refused the API key stored with `dip config`: store the current one with `dip config set api-key` (`dip obtain-key` prints it), or remove it with `dip config unset api-key` so that the server obtains the public key, and restart the server.";
     case "obtained":

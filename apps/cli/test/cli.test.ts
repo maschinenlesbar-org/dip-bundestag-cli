@@ -4,7 +4,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run } from "../src/cli/run.js";
-import { readEnvApiKey } from "../src/cli/program.js";
 import { renderJson } from "../src/cli/shared.js";
 import { DipClient } from "@maschinenlesbar.org/dip-bundestag-client/internal/client";
 import { OutputError, type CliDeps } from "../src/cli/io.js";
@@ -176,13 +175,6 @@ test("--filter accepts a value containing '='", async () => {
   await run(["vorgang", "list", "--filter", "f.titel=a=b"], cli.deps);
   const url = new URL(cli.mt.last().url);
   assert.equal(url.searchParams.get("f.titel"), "a=b");
-});
-
-test("readEnvApiKey trims and treats blank/missing as undefined", () => {
-  assert.equal(readEnvApiKey({ DIP_API_KEY: "  abc  " }), "abc");
-  assert.equal(readEnvApiKey({ DIP_API_KEY: "   " }), undefined);
-  assert.equal(readEnvApiKey({ DIP_API_KEY: "" }), undefined);
-  assert.equal(readEnvApiKey({}), undefined);
 });
 
 test("--id and --filter f.id are merged, not clobbered", async () => {
@@ -397,7 +389,7 @@ test("a DIP_API_KEY with control characters is a usage error, not an unexpected 
   const code = await run(["vorgang", "list"], cli.deps);
   assert.equal(code, 2);
   assert.equal(cli.mt.calls.length, 0);
-  assert.match(untimed(cli.err.join("\n")), /^ERROR \[dip\.cli\] Invalid apiKey: Value contains control characters\./);
+  assert.match(untimed(cli.err.join("\n")), /^ERROR \[dip\.cli\] The api-key in the environment variable DIP_API_KEY cannot be used: /);
 });
 
 test("an empty list response exits 1 instead of printing null", async () => {

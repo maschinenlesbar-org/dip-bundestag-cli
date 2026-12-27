@@ -84,8 +84,8 @@ traps: the title filter matches whole words only and a law's popular name is oft
 title; several matches are reported, never picked; a referral or a procedural motion is not a
 vote, and only promulgation means enacted; names match only in full; a sitting's protocol is the
 whole day; the heavy text endpoint is never listed. The server finds the key by itself:
-`DIP_API_KEY`, else the key stored with `dip config set api-key`, else the published public key,
-obtained at the first call and verified against the live API (never bundled). Setup for Claude
+`DIP_API_KEY` (or `DIP_API_KEY_FILE`), else a systemd credential, else the key stored with
+`dip config set api-key`, else the published public key, obtained at the first call and verified against the live API (never bundled). Setup for Claude
 Code, Claude Desktop and VS Code:
 [MCP.md](https://github.com/maschinenlesbar-org/dip-bundestag-cli/blob/main/MCP.md).
 
@@ -112,45 +112,55 @@ export DIP_API_KEY=your-key
 
 See **[Obtain key](#obtain-key)** for having the CLI fetch and check one for you.
 
-The `DIP_API_KEY` environment variable is the **recommended, more secure** way to
-supply the key. The `--api-key` flag also works but puts the secret on the process
-command line, where it is visible to other local users via `ps` and may be
-recorded in your shell history; prefer the env var, especially on shared hosts:
+The CLI looks for a key in this order, and the first source that has one wins:
+*command line > environment variable or its `_FILE` > `$CREDENTIALS_DIRECTORY` > credentials file > none*.
+
+- **On the command line**: `--api-key <key>` (visible in `ps` and kept in the shell history).
+- **In the environment**: `DIP_API_KEY`, or `DIP_API_KEY_FILE` naming a file that holds the key
+  (Docker's and Kubernetes' secrets). Setting both is a usage error (exit `2`); a blank variable
+  counts as unset.
+- **From systemd**: a file named `api-key` in `$CREDENTIALS_DIRECTORY`
+  (`LoadCredential=api-key:<path>`).
+- **Stored once**, in a credentials file of its own:
 
 ```bash
-dip --api-key your-personal-key vorgang list
-```
-
-(`--api-key` is a global option, so it works **before or after** the command.)
-
-**Or store it once**, in a credentials file of its own (the same mechanism as
-[openka-cli](https://github.com/maschinenlesbar-org/openka-cli)'s `ka config`):
-
-```bash
-dip config set api-key                        # typed at a prompt, without echo
-dip obtain-key | dip config set api-key       # or the published key, piped in
-dip config get api-key                        # masked: R2bz…QyNa (--reveal prints it whole)
-dip config list                               # what is stored, and where
+dip obtain-key --save                       # the published key, stored without being shown
+dip config set api-key                      # or your own: typed at a prompt, without echo, or piped in
+dip config get api-key                      # masked: abcd…wxyz (--reveal prints it whole)
+dip config list                             # what is stored, and where
 dip config unset api-key
 ```
 
-The value is never taken from the command line, so it reaches neither shell history
-nor `ps`. The file is `$XDG_CONFIG_HOME/dip-bundestag/credentials` (else
-`~/.config/dip-bundestag/credentials`): mode 0600 in a directory of mode 0700, replaced
-atomically by one writer at a time (`credentials.lock` beside it), and not read at all while anyone else could read it. It is consulted only
-when neither `--api-key` nor `DIP_API_KEY` gives a key. A value edited into the file by
-hand that `config set` would refuse (blank, a line break, an escape sequence) is refused
-when it is read, naming the file (exit `1`). `dip config` prints to stdout
-only: `-o` is refused (redirect stdout instead), so a key never lands on the terminal
-when a file was asked for.
+`--api-key` is a global option, so it works **before or after** the command. Prefer any other source
+on a shared host.
 
-Precedence is `--api-key` > `DIP_API_KEY` env var > the credentials file > none. A blank `--api-key ""` is
-a usage error (exit `2`), not a way to unset the env var; a blank `DIP_API_KEY` counts
-as unset. **No key is bundled**:
-when neither is supplied the `Authorization` header is omitted entirely and the
+`config set` never takes the value from the command line, so it reaches neither shell history nor
+`ps`. The file is `$XDG_CONFIG_HOME/dip-bundestag/credentials` (else
+`~/.config/dip-bundestag/credentials`): mode 0600 in a directory of mode 0700, replaced
+atomically by one writer at a time (`credentials.lock` beside it). A link, another user's file or one
+others can read is refused, naming the fix. A value edited into the file by hand that `config set`
+would refuse (blank, a line break, an escape sequence) is refused when it is read, naming the file
+(exit `1`). `dip config` prints to stdout only: `-o` is refused (redirect stdout instead), so a key
+never lands on the terminal when a file was asked for.
+
+The file holds the key in plain text. To keep a personal key in a password manager instead, store a
+command that prints it:
+
+```bash
+dip config set api-key --helper 'pass show example'
+```
+
+The command runs through `/bin/sh` each time the key is needed: the first line it prints is the key,
+it has 60 seconds, and its own prompt can show on the terminal. `config get` and `config list` show
+the command, not the key (`config get --reveal` runs it). Not on Windows. Nothing here asks a
+password manager or keychain by itself.
+
+A blank `--api-key ""` is
+a usage error (exit `2`), not a way to unset the env var. **No key is bundled**:
+when no source gives one the `Authorization` header is omitted entirely and the
 API returns `401`. On a `401` the CLI prints a plain-language hint with the
 address to request a key; when the key came from the credentials file, the hint names
-the file and says how to store the current one (`dip obtain-key | dip config set api-key`).
+the file and says how to store the current one (`dip obtain-key --save`).
 
 ## Obtain key
 
@@ -194,7 +204,10 @@ the message names as such; only a `401` counts as the key being rejected.
 # this shell only
 key=$(dip obtain-key) && export DIP_API_KEY="$key"
 
-# or keep it for later — appends one `export …` line to your shell profile
+# or stored in the credentials file, verified and never shown: every later run finds it
+dip obtain-key --save
+
+# or in the shell profile — appends one `export …` line to your shell profile
 dip obtain-key --export >> ~/.zshrc     # ~/.bashrc on bash
 ```
 
@@ -209,6 +222,9 @@ works without the network round-trip:
 ```bash
 export DIP_API_KEY=your-key
 ```
+
+`--save` stores the key as `dip config set api-key` would, replacing a stored one, and prints only
+where it went; it cannot be combined with `--export`.
 
 `--no-verify` skips the live check and prints the published candidate with a loud
 warning (a `WARN` record of `dip.obtain-key`) — useful offline, but expect a `401` if the source has drifted.
@@ -450,7 +466,7 @@ last one wins"; only `--filter` and `--id` of `list` repeat (an OR set).
 | --- | --- |
 | `-V, --version` | Print the version number |
 | `-h, --help` | Show help for the program or a command |
-| `--api-key <key>` | DIP API key (env `DIP_API_KEY`). Surrounding whitespace is trimmed, as for `DIP_API_KEY`. A blank value, control characters, whitespace inside (a key is one token) or characters above U+00FF are a usage error (exit `2`), from the flag or the env var; the error never repeats the key. A dip command in its place (`--api-key $EMPTY vorgang list` with an empty variable) is a usage error that says the key is missing |
+| `--api-key <key>` | DIP API key (or the `DIP_API_KEY` or `DIP_API_KEY_FILE` environment variable, or `dip config set api-key`; see [API key](#api-key)). Surrounding whitespace is trimmed, as for `DIP_API_KEY`. A blank value, control characters, whitespace inside (a key is one token) or characters above U+00FF are a usage error (exit `2`), from the flag or the env var; the error never repeats the key. A dip command in its place (`--api-key $EMPTY vorgang list` with an empty variable) is a usage error that says the key is missing |
 | `--compact` | Print JSON on a single line instead of pretty-printed |
 | `--log-format <format>` | How errors, warnings and notes are written to stderr: `text` (default; log4j style, `2026-10-09T14:03:12.481Z WARN  [dip.http] …`) or `jsonl` (one JSON object per line: `ts`, `level`, `topic`, `msg`). stdout is not affected |
 | `-o, --output <file>` | Write output to this file instead of stdout (`-` = stdout; any other value starting with a dash is refused as the next option, so write a file named `-x` as `./-x`). An existing file is refused before any request (exit `2`) unless `--force` is given; a directory, a blank path and a file whose directory is missing or not writable are refused either way. The file is replaced only once complete; an interrupted run leaves no half-written or temporary file. A device, a FIFO or `/dev/stdout` is written in place, without `--force` |

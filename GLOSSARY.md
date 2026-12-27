@@ -36,8 +36,9 @@ materials from both bodies.
 
 **API key.** DIP requires an API key, sent as the HTTP header
 `Authorization: ApiKey <key>`. The key is **not bundled** — supply it via
-`--api-key` or the `DIP_API_KEY` environment variable, else the header is omitted
-and the API returns `401`. Flag, variable and library (`apiKey`) trim the key the
+`--api-key`, the `DIP_API_KEY` environment variable (or `DIP_API_KEY_FILE`, naming a file
+that holds it), a systemd credential or the credentials file (`dip config`), else the header is
+omitted and the API returns `401`. Flag, variable and library (`apiKey`) trim the key the
 same way (`normaliseApiKey`) and reject one an HTTP header cannot carry (exit 2,
 `DipValidationError`). The Bundestag publishes a public key on its
 [DIP API help page](https://dip.bundestag.de/über-dip/hilfe/api) (stated there in
@@ -45,7 +46,8 @@ same way (`normaliseApiKey`) and reject one an HTTP header cannot carry (exit 2,
 `parlamentsdokumentation@bundestag.de`. The CLI's `obtain-key` command reads that
 page's key from the JSON document DIP's content service serves behind it, falls back
 to the bundesAPI README, and **verifies the key against the live API before printing
-it** — so it fails rather than hand over a key the API rejects.
+it** — so it fails rather than hand over a key the API rejects; `--save` stores it in the
+credentials file instead of printing it.
 
 ---
 

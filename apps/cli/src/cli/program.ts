@@ -24,7 +24,7 @@ import { registerResourceCommands } from "./commands/resources.js";
 import { registerObtainKeyCommands } from "./commands/obtain-key.js";
 import { registerConfigCommands } from "./commands/config.js";
 import { DEFAULT_LOG_FORMAT, logFormatProblem } from "./log.js";
-import { CredentialStore } from "./credentials.js";
+import { CredentialStore, readSecretFrom } from "./credentials.js";
 import { nodeHttpTransport } from "@maschinenlesbar.org/dip-bundestag-client/internal/http";
 
 /**
@@ -47,7 +47,7 @@ export const VERSION = readVersion();
 
 /** Default dependencies: real client + real stdout/stderr/filesystem + real env. */
 export const defaultDeps: CliDeps = {
-  io: defaultIO,
+  io: { ...defaultIO, readSecret: (prompt) => readSecretFrom(process.stdin, process.stderr, prompt) },
   createClient: (options) => new DipClient(options),
   env: process.env,
   transport: nodeHttpTransport,
@@ -55,18 +55,6 @@ export const defaultDeps: CliDeps = {
   // In a container: the memory and pids limits (cgroup), for action()'s checks.
   limits: () => readContainerLimits(),
 };
-
-/**
- * Read DIP_API_KEY from the given environment, trimmed. A missing, empty, or
- * whitespace-only value is treated as unset (returns undefined) so it never
- * produces a malformed `Authorization: ApiKey  ` header.
- */
-export function readEnvApiKey(env: Record<string, string | undefined>): string | undefined {
-  const raw = env["DIP_API_KEY"];
-  if (typeof raw !== "string") return undefined;
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
 
 /** commander value-parser for `--log-format`. */
 function parseLogFormat(value: string): string {
@@ -95,10 +83,9 @@ export function buildProgram(deps: CliDeps = defaultDeps): Command {
     )
     .option(
       "--api-key <key>",
-      "DIP API key (prefer `dip config set api-key` or the DIP_API_KEY env var; a flag is visible in ps/history)",
-      // A blank flag would replace the DIP_API_KEY value seeded below and send no
-      // key at all, so it is a usage error rather than "unset"; the key is
-      // trimmed and checked like the library's apiKey.
+      "DIP API key (prefer `dip config set api-key`, the DIP_API_KEY env var or DIP_API_KEY_FILE naming a file that holds it; a flag is visible in ps/history)",
+      // A blank flag would win over DIP_API_KEY and send no key at all, so it is a usage
+      // error rather than "unset"; the key is trimmed and checked like the library's apiKey.
       parseApiKey,
     )
     .option(
@@ -126,14 +113,6 @@ export function buildProgram(deps: CliDeps = defaultDeps): Command {
     .option("-o, --output <file>", "write the JSON output to this file instead of stdout (- = stdout)", parseOutputPath)
     .option("--force", "with -o, overwrite the output file if it already exists")
     .showHelpAfterError();
-
-  // Seed --api-key from DIP_API_KEY (trimmed; blank treated as unset). commander
-  // treats this as the option's value, which an explicit --api-key on the command
-  // line overrides during parse, giving precedence: --api-key > DIP_API_KEY > the
-  // credentials file (read in `action()`) > none (no key is bundled; with none
-  // supplied the header is omitted and DIP answers 401).
-  const envKey = readEnvApiKey(deps.env ?? process.env);
-  if (envKey !== undefined) program.setOptionValue("apiKey", envKey);
 
   registerObtainKeyCommands(program, deps);
   registerConfigCommands(program, deps);

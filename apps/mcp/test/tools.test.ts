@@ -177,6 +177,7 @@ test("a refused key (401) the server obtained says the public key is renewed and
 test("a refused key (401) from the credentials file says to store the current one or remove it", () => {
   assert.match(keyHint("file"), /stored with `dip config`.*dip config set api-key.*dip obtain-key.*dip config unset api-key.*restart/s);
   assert.doesNotMatch(keyHint("file"), /restart the server to obtain/);
+  assert.match(keyHint("mounted"), /DIP_API_KEY_FILE.*put the current one there.*restart/s);
   assert.match(keyHint(undefined), /DIP refused the server's API key/);
 });
 

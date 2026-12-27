@@ -90,24 +90,34 @@ with `.list(params)` and `.get(id)`.
 
 DIP requires an `Authorization: ApiKey <key>` header on every request. The key
 is **not bundled** — it must be supplied via `apiKey` (library), `--api-key`
-(CLI), or the `DIP_API_KEY` env var, else the header is omitted and the API
-returns `401`. Precedence is **`--api-key` > `DIP_API_KEY` > the credentials
-file > none**; no key is bundled, so without one supplied the `Authorization` header
-is omitted entirely and requests return `401`.
+(CLI) or one of the sources below, else the `Authorization` header is omitted entirely and
+requests return `401`.
 
-The credentials file is written by the CLI only; its store lives with the client as an internal
-module, so the MCP server can read it too: `packages/client/src/credentials.ts` (`CredentialStore`,
-the same mechanism as openka-cli's `ka config`, not part of the library's public surface;
-`apps/cli/src/cli/credentials.ts` re-exports it) and `dip config`
-(`apps/cli/src/cli/commands/config.ts`). It reaches the CLI through `CliDeps.credentials`, which
-only `defaultDeps` sets, so a test that does not ask for one never reads the user's
-file; `action()` (`apps/cli/src/cli/shared.ts`) reads it only when neither the flag nor the env
-var gave a key, and makes the value a secret of the run the moment it is read
-(`deps.addSecret`, set by `run()`), so the log replaces it like a flag or env key. `config set` reads through `CliIO.readSecret` (`readSecretFrom`: raw
-mode without echo on a terminal, the whole input from a pipe, at most 64 KiB either way),
-never from argv. On a terminal it drops escape sequences (arrow keys, bracketed-paste
-markers), keeps every other character (so a tab is refused, as from a pipe) and refuses
-a paste with more after its first line break.
+Finding the key is the apps' job, with one function of the client, `resolveCredentials`
+([`credentials.ts`](packages/client/src/credentials.ts), internal, not part of the library's public
+surface), so that the CLI and the MCP server agree. Precedence: *command line > environment variable or its `_FILE` > `$CREDENTIALS_DIRECTORY` > credentials file > none*. The later sources are not
+even read once one gives a key, and a key that cannot be used is an error naming its source, never a
+reason to try the next. What differs per API (the name, the variable, the rule for a value) is
+[`credentials-spec.ts`](packages/client/src/credentials-spec.ts); the rest is the workspace's shared
+kit, the same file in every CLI that needs a credential.
+
+- **The credentials file** (`dip config`): JSON of name → value or `{ "helper": "<command>" }`,
+  0600 in a 0700 directory, replaced atomically under a lock. It reaches the CLI through
+  `CliDeps.credentials`, which only `defaultDeps` sets, and the server only when it runs from its
+  bin: a test never reads a user's file.
+- **A `_FILE` or systemd credential** is a regular file of at most 4 KiB, in UTF-8, one trailing line
+  break dropped. Its owner and mode are not checked: an orchestrator mounts it as root's, 0444, or
+  through a link.
+- **A helper** runs through `/bin/sh -c` without stdin, 60 s at most; the first line counts. Only one
+  the user stored is ever run; nothing here asks a keychain by itself. Its stderr goes to the terminal in
+  the CLI, nowhere in the server, whose stderr is the log.
+- **Secrets**: a value is handed to `CliDeps.addSecret` before it is checked, and replaced in every
+  record from then on.
+- **`config set`** reads through `CliIO.readSecret` (`readSecretFrom` in the CLI's `credentials.ts`:
+  raw mode without echo on a terminal, the whole input from a pipe, at most 64 KiB either way), never
+  from argv. On a terminal it drops escape sequences (arrow keys, bracketed-paste markers), keeps
+  every other character (so a tab is refused, as from a pipe) and refuses a paste with more after its
+  first line break. `obtain-key --save` stores through the same function.
 
 The Bundestag publishes a **public** key on its
 [DIP API help page](https://dip.bundestag.de/über-dip/hilfe/api) (stated there in
@@ -225,7 +235,7 @@ tsconfig.docs.json   # TypeDoc only: the package entry, with the client read fro
   tests (not bundled). Only `"."` is part of the library.
 - **Dependencies point one way:** the app depends on the client, the client on nothing
   in the workspace. `obtain-key` is split the same way: reading and verifying the key
-  (`obtainKey`) and the credentials file's store are the client's, which both apps use; the
+  (`obtainKey`), the credentials file's store and the lookup of the key are the client's, which both apps use; the
   `dip obtain-key` and `dip config` commands are the CLI's.
 - **The version lives in `apps/cli/package.json`** (and, the same, in `apps/mcp/package.json`).
   The root has none; a plain `npm version` at the root is refused. Release with
@@ -248,13 +258,14 @@ packages/client/src/
     errors.ts    # DipError / DipApiError / DipNetworkError / DipParseError / DipUsageError / DipValidationError
     client.ts    # DipClient — one generic ResourceGroup per resource (injects Authorization)
     obtain-key.ts # obtainKey(): reads the published key and verifies it against the live API
-    credentials.ts # CredentialStore — the credentials file behind `dip config` (internal)
+    credentials.ts # the credentials file, secret files, helpers, resolveCredentials (internal)
+    credentials-spec.ts # DIP's credential: name, variable, flag, rule (internal)
     operations.ts # the skills' use cases: trackProcedure / profileMember / readDocument, listRecords / getRecord
     index.ts     # the client's public surface (the library entry re-exports it)
 apps/cli/src/cli/
     io.ts        # injectable I/O seam (stdout/stderr/file), the logger and the clock
     log.ts       # the stderr log: records with ts, level, topic; --log-format text|jsonl
-    credentials.ts # re-exports the client's CredentialStore
+    credentials.ts # reading a secret without argv (prompt, stdin), storing one
     limits.ts    # the container's cgroup limits (memory -> response cap, pids)
     shared.ts    # option parsers, global-option resolver (incl. --api-key), JSON renderer
     commands/    # the eight resource command groups (list / get)
@@ -409,8 +420,8 @@ What the library rejects:
   control character, a character above U+00FF or whitespace inside (a tab or space from a
   paste: a key is one token, as the credentials file already required) is rejected.
   The CLI's `--api-key` parser (after its own blank-flag check) and the
-  `DIP_API_KEY` path end up in the same function, so all three send the same
-  header or fail the same way (exit 2).
+  `DIP_API_KEY` path end up in the same rule, so all three send the same
+  header or fail the same way (exit 2; a key from a file fails with exit 1).
 - **Secrets in the CLI's output** (`redactionFor` and `withRedactedOutput` in
   `run.ts`): commander echoes a rejected value in its usage error and names an
   unknown command or option as typed, so `run()` wraps `deps.io` and builds the log
@@ -679,7 +690,10 @@ bin, 30 s).
   user's link in a shared directory, EACCES isn't "exists", a stream checked on its descriptor;
   the adapter maps the kit's `state`/`write` onto dip's `outputState`/`writeFile`, and
   `written` is the list envelope dip writes for the answer),
-  **P31** the release pipeline (read as text). The API key is scrubbed by the same code; the
+  **P31** the release pipeline (read as text),
+  **P33** the credentials file and the other sources of the key (which one a run sends; `config`
+  never takes or repeats a value from argv; a refused file; no secret in a record or in `--help`;
+  helpers, fake ones only). The API key is scrubbed by the same code; the
   client's `engine.test.ts` checks it for the escaped echo, a quoted member name and the
   Location.
 - **Parity tests** use `parity()` from `apps/cli/test/helpers.ts`: one input goes through
@@ -729,10 +743,10 @@ an app that has one).
 
 **The API key.** The kit's credentials hook (`apps/mcp/src/mcp/credentials.ts`) asks `api.ts`'s
 `findCredentials` once, at the first tool call that needs the client, and builds the client with
-what it returns. `findCredentials` takes `DIP_API_KEY` from the server's environment (checked with
-`apiKeyProblem`), else (only when the server runs from its bin, never in a test) the `api-key` of
-the credentials file through the client's `CredentialStore.usable` (a stored value the CLI would
-refuse is an error naming the file and the fix, never skipped), else the published key through the
+what it returns. `findCredentials` takes the key as the CLI does, through the client's
+`resolveCredentials` (`DIP_API_KEY` or its `_FILE`, a systemd credential, and, only when the server
+runs from its bin, never in a test, the credentials file; a value that cannot be used is an error
+naming its source, never skipped), else the published key through the
 client's `obtainKey` **with its verification** (as `dip obtain-key`: the help document, then the
 README it falls back to, each candidate tried against `GET /api/v1/vorgang` until DIP accepts one),
 over the server's limited transport and inside the call's deadline; a failure there says how to set
@@ -747,7 +761,7 @@ does; a longer one wherever it stands). The server has no option for the key (ar
 and HTTP needs no authentication for the public key. A 401 is a tool error that says what to do for the key's source
 (`keyHint` in `tools.ts`; the client api.ts builds carries `keySource`, which `findCredentials`
 sets): an obtained key was renewed by the Bundestag (a restart obtains the current one), a key from
-DIP_API_KEY or the file must be replaced or removed; the server does
+DIP_API_KEY, a mounted file or the credentials file must be replaced or removed; the server does
 not obtain a new key by itself while it runs (a restart does). The verification always asks DIP's
 own host, also under `--base-url` (the credential context carries no base URL).
 

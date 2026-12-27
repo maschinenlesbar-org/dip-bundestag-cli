@@ -5,6 +5,7 @@
 import { CommanderError, type Command } from "commander";
 import { buildProgram, defaultDeps } from "./program.js";
 import { OutputError, logOf, type CliDeps } from "./io.js";
+import { CredentialsError } from "./credentials.js";
 import { COMMAND_NAMES } from "./shared.js";
 import { DEFAULT_LOG_FORMAT, LOG_PROGRAM, createLogger, logFormatFromArgv, type LogFormat, type Logger } from "./log.js";
 import {
@@ -309,6 +310,7 @@ function areaOf(err: DipError): string {
   if (err instanceof DipNetworkError) return "http";
   if (err instanceof DipParseError) return "api";
   if (err instanceof OutputError) return "output";
+  if (err instanceof CredentialsError) return "config";
   return "cli";
 }
 

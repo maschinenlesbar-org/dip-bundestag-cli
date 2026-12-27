@@ -37,7 +37,9 @@ Materialien beider Organe.
 
 **API-Schlüssel.** Das DIP verlangt einen API-Schlüssel, der als HTTP-Header
 `Authorization: ApiKey <key>` gesendet wird. Der Schlüssel ist **nicht mitgeliefert** –
-geben Sie ihn über `--api-key` oder die Umgebungsvariable `DIP_API_KEY` an; andernfalls
+geben Sie ihn über `--api-key`, die Umgebungsvariable `DIP_API_KEY` (oder `DIP_API_KEY_FILE` mit dem
+Namen einer Datei, die ihn enthält), ein systemd-Credential oder die Datei mit den Zugangsdaten
+(`dip config`) an; andernfalls
 entfällt der Header und die API antwortet mit `401`. Flag, Variable und Bibliothek
 (`apiKey`) kürzen den Schlüssel gleich (`normaliseApiKey`) und lehnen einen ab, den ein
 HTTP-Header nicht tragen kann (Exit 2, `DipValidationError`). Der Bundestag veröffentlicht einen
@@ -48,7 +50,8 @@ Anfrage bei `parlamentsdokumentation@bundestag.de`. Der CLI-Befehl `obtain-key` 
 den Schlüssel dieser Seite aus dem JSON-Dokument, das der Content-Dienst des DIP
 dahinter ausliefert, weicht notfalls auf das bundesAPI-README aus und **prüft den
 Schlüssel vor der Ausgabe gegen die Live-API** – er schlägt also fehl, statt einen von
-der API abgelehnten Schlüssel auszugeben.
+der API abgelehnten Schlüssel auszugeben; mit `--save` legt er ihn in der Datei mit den Zugangsdaten
+ab, statt ihn auszugeben.
 
 ---
 

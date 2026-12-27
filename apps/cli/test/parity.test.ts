@@ -323,7 +323,7 @@ for (const [key, message] of [
       lib: (t) => new DipClient({ apiKey: key, transport: t }).vorgaenge.list(),
     });
     assertBothReject(env, message);
-    assert.match(env.cli.err, /^ERROR \[dip\.cli\] Invalid apiKey: /);
+    assert.match(env.cli.err, /^ERROR \[dip\.cli\] The api-key in the environment variable DIP_API_KEY cannot be used: /);
   });
 }
 

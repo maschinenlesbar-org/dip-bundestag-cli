@@ -34,10 +34,14 @@ dip --api-key your-personal-key vorgang list
 
 # Or stored once in a credentials file (typed without echo, or piped in)
 dip config set api-key
-dip obtain-key | dip config set api-key
+dip obtain-key --save     # the published key, checked and stored without being shown
 ```
 
-Precedence is `--api-key` > `DIP_API_KEY` > the credentials file > none. `dip config`
+Precedence is *command line > environment variable or its `_FILE` > `$CREDENTIALS_DIRECTORY` > credentials file > none*:
+`DIP_API_KEY_FILE` names a file that holds the key (Docker's and Kubernetes' secrets), and a systemd
+service gets it with `LoadCredential=api-key:<path>`. Setting a variable and its `_FILE` is a usage
+error. `dip config set api-key --helper '<command>'` stores a command that prints the key instead of
+the key itself (a password manager's). `dip config`
 keeps the key in `$XDG_CONFIG_HOME/dip-bundestag/credentials` (else
 `~/.config/dip-bundestag/credentials`), mode 0600, written atomically; `config set` reads
 the value from a prompt without echo or from stdin (at most 64 KiB), never from the command line
@@ -47,7 +51,7 @@ unset` do what they say. `dip config` prints to stdout only and refuses `-o`. A 
 needed, and so is a hand-edited value `config set` would refuse (naming the file, exit
 `1`); a blank `--api-key ""` is a usage
 error (exit `2`). **No key is bundled** — when
-neither is supplied the `Authorization` header is omitted and requests return
+no source gives one the `Authorization` header is omitted and requests return
 `401`. The Bundestag publishes a public key on its
 [DIP API help page](https://dip.bundestag.de/über-dip/hilfe/api) (stated there in
 2026 as valid until the end of May 2027); a personal key can be requested from
@@ -251,7 +255,7 @@ and `dip vorgang list --compact` are the same):
 | --- | --- |
 | `-V, --version` | Print the CLI version |
 | `--base-url <url>` | API base URL: the host, **without** `/api/v1`, which the CLI adds (default `https://search.dip.bundestag.de`). `http:`/`https:` only, written `https://` and the host (`http:host`, `http:///host` are refused, not repaired); a query (`?`), fragment (`#`), backslash (`\`), whitespace (surrounding or inside), a trailing `/api/v1` or a `%` in the user name or password that is not an escape (write a literal `%` as `%25`) is a usage error (exit `2`). Requests go to the URL as it parses (host lower-cased, a default port dropped). A `user:password@` part is sent as HTTP Basic auth (unless an API key takes the `Authorization` header) but shown as `***@` in everything the CLI prints, usage errors included. Credentials go to this origin only: a redirect to another host, port or scheme (http→https included) drops them, so use `https://`. A plain-`http:` base URL to any host other than the loopback interface (`localhost`, `127.0.0.0/8`, `::1`) logs one WARN record of `dip.http` on stderr before the first request (naming the host and whether the API key or the URL's credentials go with it, never their values); stdout and the exit code are unchanged |
-| `--api-key <key>` | DIP API key (env `DIP_API_KEY`). Surrounding whitespace is trimmed, as for `DIP_API_KEY`. A blank value, control characters or characters above U+00FF are a usage error (exit `2`), from the flag or the env var; the error never repeats the key |
+| `--api-key <key>` | DIP API key (or the `DIP_API_KEY` or `DIP_API_KEY_FILE` environment variable, or `dip config set api-key`). Surrounding whitespace is trimmed, as for `DIP_API_KEY`. A blank value, control characters or characters above U+00FF are a usage error (exit `2`), from the flag or the env var; the error never repeats the key |
 | `--timeout <ms>` | Time limit per request in milliseconds, reading the whole response included (at most `2147483647`). Running out ends in `GET <url> failed: Request timed out after <ms>ms` |
 | `--user-agent <ua>` | `User-Agent` header value. A blank value, control characters or characters above U+00FF are a usage error (exit `2`) |
 | `--max-retries <n>` | Retries for transient `429`/`503` responses and reset connections (`0`–`10`, default `2`); each backs off linearly from 200 ms, or waits the server's `Retry-After` when that is longer (never shorter). A `Retry-After` over 30 s is not retried; the error names the requested wait. Each retry logs one WARN record of `dip.http` before it waits (`HTTP 503 from host: retry 1 of 3 in 2 s`) |

@@ -12,8 +12,7 @@ import { run } from "../src/cli/run.js";
 import { DipClient } from "@maschinenlesbar.org/dip-bundestag-client/internal/client";
 import { DipError } from "@maschinenlesbar.org/dip-bundestag-client/internal/errors";
 import type { CliDeps } from "../src/cli/io.js";
-import { readSecretFrom } from "../src/cli/io.js";
-import { CredentialStore, maskCredential, resolveCredentialsPath } from "../src/cli/credentials.js";
+import { readSecretFrom, CredentialStore, maskCredential, resolveCredentialsPath } from "../src/cli/credentials.js";
 import { makeMockTransport, jsonResponse } from "./helpers.js";
 
 const KEY = "R2bzBYW.Eo5eVK2pZ0sJ1LbT8uWxQyNa";
@@ -44,7 +43,7 @@ test("config set stores the key from the prompt, mode 0600 in a 0700 directory, 
   const cli = makeCli({ secret: `${KEY}\n` });
   try {
     assert.equal(await run(["config", "set", "api-key"], cli.deps), 0);
-    assert.equal(cli.store.get("api-key"), KEY);
+    assert.equal(cli.store.stored("api-key")?.value, KEY);
     assert.equal(statSync(cli.store.path).mode & 0o777, 0o600);
     assert.equal(statSync(join(cli.dir, "dip-bundestag")).mode & 0o777, 0o700);
     assert.match(cli.err.join("\n"), /Stored api-key \(R2bz…QyNa\) in /);
@@ -61,7 +60,7 @@ test("config set stores the key from the prompt, mode 0600 in a 0700 directory, 
     assert.deepEqual(cli.out, ["api-key  R2bz…QyNa"]);
 
     assert.equal(await run(["config", "unset", "api-key"], cli.deps), 0);
-    assert.equal(cli.store.get("api-key"), undefined);
+    assert.equal(cli.store.stored("api-key"), undefined);
     assert.equal(await run(["config", "unset", "api-key"], cli.deps), 1);
     assert.equal(await run(["config", "get", "api-key"], cli.deps), 1);
   } finally {
@@ -75,7 +74,7 @@ test("config set never takes the value from the command line, and never repeats 
     assert.equal(await run(["config", "set", "api-key", KEY], cli.deps), 2);
     assert.match(cli.err.join("\n"), /takes the name only/);
     assert.doesNotMatch(cli.err.join("\n"), new RegExp(KEY.replace(".", "\\.")));
-    assert.equal(cli.store.get("api-key"), undefined);
+    assert.equal(cli.store.stored("api-key"), undefined);
     assert.equal(await run(["config", "set", "password"], cli.deps), 2, "an unknown name");
   } finally {
     cli.cleanup();
@@ -88,7 +87,7 @@ test("config set refuses a blank value or one with whitespace inside, and stores
     try {
       assert.equal(await run(["config", "set", "api-key"], cli.deps), 2, JSON.stringify(secret));
       assert.match(cli.err.join("\n"), /Nothing was stored/);
-      assert.equal(cli.store.get("api-key"), undefined);
+      assert.equal(cli.store.stored("api-key"), undefined);
     } finally {
       cli.cleanup();
     }
@@ -142,24 +141,24 @@ test("deps without a credentials store never read a credentials file", async () 
 test("the credentials file: where it is, what it refuses, and how it masks", () => {
   assert.equal(resolveCredentialsPath({ XDG_CONFIG_HOME: "/x" }), "/x/dip-bundestag/credentials");
   assert.equal(resolveCredentialsPath({ XDG_CONFIG_HOME: "relative", HOME: "/home/me" }), "/home/me/.config/dip-bundestag/credentials");
-  assert.equal(maskCredential("short"), "****");
+  assert.equal(maskCredential("short", "api-key"), "****");
   const dir = mkdtempSync(join(tmpdir(), "dip-store-"));
   try {
     const path = join(dir, "credentials");
     writeFileSync(path, "{ not json", { mode: 0o600 });
-    assert.throws(() => new CredentialStore(path).get("api-key"), /not valid JSON/);
+    assert.throws(() => new CredentialStore(path).stored("api-key"), /not valid JSON/);
     writeFileSync(path, JSON.stringify({ "api-key": 5 }), { mode: 0o600 });
-    assert.throws(() => new CredentialStore(path).get("api-key"), /not an object of names and strings/);
+    assert.throws(() => new CredentialStore(path).stored("api-key"), /not an object of names and strings/);
     mkdirSync(join(dir, "real"));
     writeFileSync(join(dir, "real", "credentials"), JSON.stringify({ "api-key": KEY }), { mode: 0o600 });
     symlinkSync(join(dir, "real", "credentials"), join(dir, "link"));
     // A link is named as one, with the fix: the file itself in its place, or `dip config set`.
-    assert.throws(() => new CredentialStore(join(dir, "link")).get("api-key"), (err: Error) => {
+    assert.throws(() => new CredentialStore(join(dir, "link")).stored("api-key"), (err: Error) => {
       assert.match(err.message, /link is a symbolic link; a credentials file is never read through a link/);
-      assert.match(err.message, /replace the link with the file itself, or remove it and run `dip config set api-key`/);
+      assert.match(err.message, /replace the link with the file itself, or remove it and store api-key again with `dip config set`/);
       return true;
     });
-    assert.throws(() => new CredentialStore(join(dir, "real")).get("api-key"), /real is not a regular file; it cannot be the credentials file/);
+    assert.throws(() => new CredentialStore(join(dir, "real")).stored("api-key"), /real is not a regular file; it cannot be the credentials file/);
     const store = new CredentialStore(join(dir, "fresh", "credentials"));
     store.set("api-key", KEY);
     assert.deepEqual(JSON.parse(readFileSync(store.path, "utf8")), { "api-key": KEY });
@@ -194,7 +193,7 @@ test("an unwritable config location names the credentials file, for set and for 
     assert.match(cli.err.join("\n"), /Could not write the credentials file .*credentials: EACCES/);
     assert.doesNotMatch(cli.err.join("\n"), /Unexpected error/);
     chmodSync(parent, 0o700);
-    assert.equal(cli.store.get("api-key"), KEY, "nothing was lost");
+    assert.equal(cli.store.stored("api-key")?.value, KEY, "nothing was lost");
   } finally {
     chmodSync(cli.dir, 0o700);
     cli.cleanup();
@@ -219,7 +218,7 @@ test("config refuses -o: the value goes to stdout only, never silently to the te
       assert.deepEqual(cli.out, [], argv.join(" "));
       assert.match(cli.err.join("\n"), /ERROR \[dip\.cli\] dip config prints to stdout only/, argv.join(" "));
     }
-    assert.equal(cli.store.get("api-key"), KEY, "unset did not run");
+    assert.equal(cli.store.stored("api-key")?.value, KEY, "unset did not run");
     // `-o -` is stdout, as everywhere.
     cli.out.length = 0;
     assert.equal(await run(["-o", "-", "config", "get", "api-key", "--reveal"], cli.deps), 0);
@@ -245,7 +244,7 @@ test("a hand-edited value config set would refuse is refused on read, naming the
       assert.equal(await run(["--base-url", "http://mirror.example", "vorgang", "list"], cli.deps), 1, label);
       assert.equal(cli.mt.calls.length, 0, `${label}: no request`);
       const err = cli.err.join("\n");
-      assert.match(err, /ERROR \[dip\.cli\] The api-key stored in .*credentials cannot be used: .* dip config set api-key replaces it\./, label);
+      assert.match(err, /ERROR \[dip\.config\] The api-key stored in .*credentials cannot be used: .* dip config set api-key replaces it\./, label);
       assert.doesNotMatch(err, /Invalid apiKey|sent unencrypted/, label);
       // config get and config list: the same refusal, nothing raw on stdout.
       for (const argv of [["config", "get", "api-key"], ["config", "get", "api-key", "--reveal"], ["config", "list"]]) {
@@ -307,9 +306,9 @@ test("a 401 with the stored key says the key came from the credentials file, and
 });
 
 test("maskCredential: a key shows its ends only from 20 characters, a password never (C7)", () => {
-  assert.equal(maskCredential("Somm3r2026!x"), "****");
-  assert.equal(maskCredential("a".repeat(19)), "****");
-  assert.equal(maskCredential("abcd0123456789ab wxyz".replace(" ", "")), "abcd…wxyz");
+  assert.equal(maskCredential("Somm3r2026!x", "api-key"), "****");
+  assert.equal(maskCredential("a".repeat(19), "api-key"), "****");
+  assert.equal(maskCredential("abcd0123456789ab wxyz".replace(" ", ""), "api-key"), "abcd…wxyz");
   assert.equal(maskCredential(KEY, "api-key"), "R2bz…QyNa");
   assert.equal(maskCredential("a-very-long-password-of-40-characters!!!", "password"), "****");
 });
@@ -417,12 +416,12 @@ test("set and unset take credentials.lock: a held lock fails after 2 s, a stale 
     assert.throws(() => store.set("api-key", "Other12.abcdefghijklmnopqrstuvwxyz"), /Another dip config is writing .*credentials; try again\./);
     assert.ok(waits.length > 1 && waits.reduce((a, b) => a + b, 0) >= 2000, `waited ${waits.join(",")}`);
     assert.throws(() => store.unset("api-key"), /Another dip config is writing/);
-    assert.equal(store.get("api-key"), KEY);
+    assert.equal(store.stored("api-key")?.value, KEY);
 
     // A lock older than 30 s is left over from a crash: taken over.
     clock += 31_000;
     store.set("api-key", "Other12.abcdefghijklmnopqrstuvwxyz");
-    assert.equal(store.get("api-key"), "Other12.abcdefghijklmnopqrstuvwxyz");
+    assert.equal(store.stored("api-key")?.value, "Other12.abcdefghijklmnopqrstuvwxyz");
     assert.equal(existsSync(`${path}.lock`), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -436,8 +435,8 @@ test("a held lock fails config set with exit 1 and the stored value kept (C8)", 
     writeFileSync(`${cli.store.path}.lock`, "4242");
     const store = new CredentialStore(cli.store.path, { sleep: () => undefined, now: (() => { let t = Date.now(); return () => (t += 500); })() });
     assert.equal(await run(["config", "set", "api-key"], { ...cli.deps, credentials: () => store }), 1);
-    assert.match(cli.err.join("\n"), /ERROR \[dip\.cli\] Another dip config is writing/);
-    assert.equal(cli.store.get("api-key"), KEY);
+    assert.match(cli.err.join("\n"), /ERROR \[dip\.config\] Another dip config is writing/);
+    assert.equal(cli.store.stored("api-key")?.value, KEY);
   } finally {
     cli.cleanup();
   }
@@ -483,7 +482,7 @@ test("config set refuses a key given with --api-key instead of silently storing 
     const cli = makeCli({ secret: "stdinvalue12345-abcdefgh" });
     try {
       assert.equal(await run(argv, cli.deps), 2, argv.join(" "));
-      assert.equal(cli.store.get("api-key"), undefined, `${argv.join(" ")}: nothing stored`);
+      assert.equal(cli.store.stored("api-key"), undefined, `${argv.join(" ")}: nothing stored`);
       const err = cli.err.join("\n");
       assert.match(err, /takes the name only.*--api-key is not read here.*shell history/, argv.join(" "));
       assert.ok(!err.includes(flagKey), "the flag's value is not repeated");
@@ -495,7 +494,7 @@ test("config set refuses a key given with --api-key instead of silently storing 
   const env = makeCli({ secret: KEY, env: { DIP_API_KEY: "envkey-1234567" } });
   try {
     assert.equal(await run(["config", "set", "api-key"], env.deps), 0);
-    assert.equal(env.store.get("api-key"), KEY);
+    assert.equal(env.store.stored("api-key")?.value, KEY);
   } finally {
     env.cleanup();
   }

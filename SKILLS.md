@@ -34,12 +34,14 @@ them each time.
   [DIP API help page](https://dip.bundestag.de/über-dip/hilfe/api) (stated there in 2026 as
   valid until the end of May 2027); a personal key is available free of charge from
   `parlamentsdokumentation@bundestag.de`. Supply it via the `DIP_API_KEY` environment
-  variable (preferred) or the global `--api-key <key>` flag. Without a valid key, every
+  variable (preferred), store it once with `dip obtain-key --save` or `dip config set api-key`, or use
+  the global `--api-key <key>` flag. Without a valid key, every
   request returns `401`.
 
   ```bash
   dip obtain-key                       # checks a key works before printing it
   key=$(dip obtain-key) && export DIP_API_KEY="$key"   # ...or put it straight into this shell
+  dip obtain-key --save                # ...or stored for every later run
   export DIP_API_KEY=key-from-the-help-page-or-your-personal-key   # or set it yourself
   ```
 

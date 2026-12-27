@@ -8,11 +8,7 @@ import { pidsProblem, responseCapFor } from "./limits.js";
 import { OutputError, isDirectoryMessage, logOf, outputParentProblem, outputPathState, refuseOverwrite, type CliDeps, type OutputPathState } from "./io.js";
 import type { RawResponse, RetryEvent } from "@maschinenlesbar.org/dip-bundestag-client/internal/engine";
 import { apiKeyProblem, normaliseApiKey, type DipClientOptions } from "@maschinenlesbar.org/dip-bundestag-client/internal/client";
-
-import { API_KEY_CREDENTIAL } from "@maschinenlesbar.org/dip-bundestag-client/internal/credentials";
-
-/** The name the API key is stored under in the credentials file (`dip config set api-key`). */
-export { API_KEY_CREDENTIAL };
+import { resolveCredentials } from "./credentials.js";
 import { DipError, DipValidationError, quoteValue } from "@maschinenlesbar.org/dip-bundestag-client/internal/errors";
 import { API_KEY_PHRASE, DEFAULT_BASE_URL, baseUrlProblem, cleartextProblem, isBidiControl } from "@maschinenlesbar.org/dip-bundestag-client/internal/engine";
 import { headerValueProblem, intInRangeProblem, nonEmptyProblem } from "@maschinenlesbar.org/dip-bundestag-client/internal/validate";
@@ -442,17 +438,19 @@ export function action(
     const given = command.getOptionValueSourceWithGlobals("maxResponseBytes");
     const memory = given === undefined || given === "default" ? limits.memoryBytes : undefined;
     if (memory !== undefined) options.maxResponseBytes = responseCapFor(memory);
-    // flag > DIP_API_KEY > the credentials file (`dip config set api-key`) > none. The
-    // file is read only here, when no key came from the first two, so a problem with
-    // it never stands in the way of a key given another way.
-    if (options.apiKey === undefined && deps.credentials !== undefined) {
-      const store = deps.credentials();
-      const stored = store.usable(API_KEY_CREDENTIAL);
-      if (stored !== undefined) {
-        deps.addSecret?.(stored);
-        options.apiKey = stored;
-        deps.storedKeyPath = store.path;
-      }
+    // --api-key > DIP_API_KEY or its _FILE > $CREDENTIALS_DIRECTORY > the credentials file > none.
+    // A later source is not read when an earlier one gives a key, so a problem with it never
+    // stands in the way.
+    const found = await resolveCredentials({
+      env: deps.env ?? process.env,
+      flags: options.apiKey === undefined ? {} : { "api-key": { value: options.apiKey, flag: "--api-key" } },
+      store: deps.credentials?.(),
+      onSecret: (value) => deps.addSecret?.(value),
+      helper: { stderr: "inherit" },
+    });
+    if (found !== undefined) {
+      options.apiKey = found.values["api-key"];
+      if (found.origin === "file") deps.storedKeyPath = found.places["api-key"]?.where;
     }
     options.onRetry = (event) => logOf(deps).warn("http", retryMessage(event));
     // Text in an answer replaced with U+FFFD is said, never silent (D2).

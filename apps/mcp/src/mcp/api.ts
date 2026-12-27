@@ -5,21 +5,20 @@
 // adapts here.
 //
 // DIP needs an API key (`Authorization: ApiKey …`). No key is bundled: `findCredentials` (the
-// kit's hook, credentials.ts) takes it, at the first tool call, from DIP_API_KEY, else from the
-// credentials file `dip config set api-key` writes, else obtains the Bundestag's published public
-// key and verifies it against the live API before using it, as `dip obtain-key` does (the
+// kit's hook, credentials.ts) takes it, at the first tool call, from DIP_API_KEY (or the file
+// DIP_API_KEY_FILE names), else $CREDENTIALS_DIRECTORY, else the credentials file `dip config set
+// api-key` writes, else obtains the Bundestag's published public key and verifies it against the live API before using it, as `dip obtain-key` does (the
 // machine-readable source has lagged behind the current key). Never from argv.
 
-import { API_KEY_CREDENTIAL, CredentialStore } from "@maschinenlesbar.org/dip-bundestag-client/internal/credentials";
+import { CredentialStore, resolveCredentials } from "@maschinenlesbar.org/dip-bundestag-client/internal/credentials";
 import { API_PATH, DEFAULT_BASE_URL } from "@maschinenlesbar.org/dip-bundestag-client/internal/engine";
 import { API_KEY_ENV_VAR, HELP_PAGE_URL, KEY_CONTACT, obtainKey } from "@maschinenlesbar.org/dip-bundestag-client/internal/obtain-key";
-import { DipError, DipValidationError } from "@maschinenlesbar.org/dip-bundestag-client/internal/errors";
-import { apiKeyProblem } from "@maschinenlesbar.org/dip-bundestag-client/internal/client";
+import { DipError } from "@maschinenlesbar.org/dip-bundestag-client/internal/errors";
 import { DipClient, type DipClientOptions } from "@maschinenlesbar.org/dip-bundestag-client";
 import type { CredentialContext, FoundCredentials } from "./credentials.js";
 
-/** Where the server's API key came from: DIP_API_KEY, the credentials file, or obtained from DIP's published source. */
-export type KeySource = "env" | "file" | "obtained";
+/** Where the server's API key came from: DIP_API_KEY, a file mounted for it (DIP_API_KEY_FILE, systemd), the credentials file, or obtained from DIP's published source. */
+export type KeySource = "env" | "mounted" | "file" | "obtained";
 
 /**
  * The client the server builds, knowing where its key came from (`keySource`, set by
@@ -55,29 +54,26 @@ export function apiBase(baseUrl: string | undefined): string {
 }
 
 /**
- * The API key, in this order: DIP_API_KEY from the server's environment (what an MCP client's
- * config sets), the credentials file (`dip config set api-key`; only when the server runs from its
- * bin), or the public key the Bundestag publishes, obtained and verified against the live API. A
- * DIP_API_KEY no header can carry, and a stored value the CLI would refuse too, are errors naming
- * the fix: never silently skipped. A key that can't be obtained says how to give one. Every form of
- * the key is a secret of the server from here on.
+ * The API key: DIP_API_KEY from the server's environment (what an MCP client's config sets) or the
+ * file DIP_API_KEY_FILE names, else $CREDENTIALS_DIRECTORY (systemd), else the credentials file
+ * (`dip config set api-key`; only when the server runs from its bin), else the public key the
+ * Bundestag publishes, obtained and verified against the live API. A key that cannot be used is an
+ * error naming its source and the fix: never silently skipped. A key that can't be obtained says
+ * how to give one. Every form of the key is a secret of the server from here on.
  */
 export async function findCredentials(context: CredentialContext): Promise<FoundCredentials> {
-  const fromEnv = context.env[API_KEY_ENV_VAR];
-  if (fromEnv !== undefined && fromEnv.trim() !== "") {
-    const key = fromEnv.trim();
-    const problem = apiKeyProblem(key);
-    if (problem !== undefined) throw new DipValidationError(`Invalid ${API_KEY_ENV_VAR} in the server's environment: ${problem}`);
-    return { clientOptions: { apiKey: key, keySource: "env" }, secrets: [fromEnv, key], source: `the API key from the ${API_KEY_ENV_VAR} environment variable` };
-  }
-  if (context.credentialsFile) {
-    const store = CredentialStore.fromEnv(context.env);
-    const raw = store.get(API_KEY_CREDENTIAL);
-    // A stored value the CLI would refuse is an error naming the file and the fix (usable()).
-    const stored = store.usable(API_KEY_CREDENTIAL);
-    if (stored !== undefined) {
-      return { clientOptions: { apiKey: stored, keySource: "file" }, secrets: [raw ?? stored, stored], source: `the API key stored in ${store.path} (dip config)` };
-    }
+  const secrets: string[] = [];
+  const given = await resolveCredentials({
+    env: context.env,
+    store: context.credentialsFile ? CredentialStore.fromEnv(context.env) : undefined,
+    onSecret: (value) => secrets.push(value),
+    // The server's stderr is its log, and nobody could answer a prompt there.
+    helper: { stderr: "ignore" },
+  });
+  if (given !== undefined) {
+    const { kind, where } = given.places["api-key"]!;
+    const keySource: KeySource = given.origin === "file" ? "file" : kind === "env" ? "env" : "mounted";
+    return { clientOptions: { apiKey: given.values["api-key"], keySource }, secrets, source: `the API key from ${where}` };
   }
   try {
     // Verified (the default): a candidate the live API refuses is never used.
