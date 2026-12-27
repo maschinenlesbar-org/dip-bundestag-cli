@@ -37,6 +37,8 @@ const LOGIN: Record<string, string> = { "api-key": "P33Key1.0123456789abcdefghij
 const sends = (request: HttpRequest, login: Record<string, string>): boolean => request.headers?.["Authorization"] === (login["api-key"] === undefined ? undefined : `ApiKey ${login["api-key"]}`);
 /** Another value for the credentials. */
 const other = (n: number): Record<string, string> => ({ "api-key": `P33Oth${n}.zyxwvutsrqponmlkjihgfedcba98765` });
+/** Whether `--base-url` takes a user name and password in the URL; some CLIs refuse one that has them. */
+const BASE_URL_USERINFO: boolean = true;
 // --------------------------------------------------------------------------------------
 
 const NAMES = Object.keys(LOGIN);
@@ -164,7 +166,8 @@ test("P33: config set stores a piped value in a 0600 file; get and list show it 
     }
     cli.store.set(SECRET_NAME, `p33:${SECRET}`);
     // Whole, even when stdout would replace the same text as the base URL's credentials.
-    const revealed = await cli.run(["--base-url", `https://p33:${encodeURIComponent(SECRET)}@mirror.example`, "config", "get", SECRET_NAME, "--reveal"], { env: envOf(LOGIN) });
+    const baseUrl = BASE_URL_USERINFO ? ["--base-url", `https://p33:${encodeURIComponent(SECRET)}@mirror.example`] : [];
+    const revealed = await cli.run([...baseUrl, "config", "get", SECRET_NAME, "--reveal"], { env: envOf(LOGIN) });
     assert.deepEqual([revealed.code, revealed.out], [0, `p33:${SECRET}`]);
     assert.equal((await cli.run(["config", "unset", SECRET_NAME])).code, 0);
     assert.equal(existsSync(cli.store.path), false);
