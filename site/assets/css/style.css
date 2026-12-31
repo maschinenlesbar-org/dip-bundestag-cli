@@ -84,7 +84,7 @@ button:hover, .button:hover { background: color-mix(in oklab, var(--brand) 88%, 
 .list h2, .list h3 { font-size: 18px; font-weight: 600; margin: 0; }
 .list p { margin: 4px 0 0; }
 .from { margin: 2px 0; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
-.list .from { margin-top: 2px; }
+.list .from { margin-top: 2px; max-width: none; }
 .from b { color: var(--ink); font-weight: 600; }
 mark { background: none; color: inherit; font-weight: 700; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
@@ -121,4 +121,6 @@ footer a { padding: 4px 0; }
   .facts div { grid-template-columns: 1fr; }
   .words button { padding-inline: 16px; }
 }
+/* Name, Konto and Abmelden do not fit next to each other */
+@media (max-width: 359px) { .account { margin-left: 0; } .account a { padding: 2px 0 9px; } }
 @media print { .top, footer, .search { display: none; } }
