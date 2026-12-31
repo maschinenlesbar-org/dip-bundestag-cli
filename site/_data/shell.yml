@@ -1,7 +1,9 @@
 # Texts of the header and the footer all websites of maschinenlesbar.org share, and the
-# address of the search. Both languages need the same keys (kit/sync.test.mjs checks it).
+# addresses in them. Both languages need the same keys (kit/sync.test.mjs checks it).
 
 search_url: https://suche.maschinenlesbar.org/
+discord_url: https://discord.gg/dX3fs8nGZk # must be an invite that never expires
+bluesky_url: https://bsky.app/profile/maschinenlesbar.bsky.social
 
 en:
   separator: " – "
@@ -12,7 +14,6 @@ en:
   blog: Blog
   login: Log in
   footer: More
-  contact: Contact
   language: Language
 
 de:
@@ -24,5 +25,4 @@ de:
   blog: Blog
   login: Anmelden
   footer: Weiteres
-  contact: Kontakt
   language: Sprache

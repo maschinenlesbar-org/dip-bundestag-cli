@@ -1,6 +1,6 @@
 {
   "about": "Shared files, copied from kit/ in maschinenlesbar-org/maschinenlesbar-org.github.io. Do not edit them here.",
-  "version": 3,
+  "version": 5,
   "files": {
     ".gitignore": "81207068aee7c378fcf852c01f5f96c0c673bef2949a05bcc455a5819a86fade",
     "404.html": "5bb2b9db9632b51c5d6a95912ba1d3d08925215aefd64847f39406d83933b04f",
@@ -8,13 +8,13 @@
     "Gemfile.lock": "ccb6b89f9b886e9451fe8caea62f9d83ea8a3950ce10eb98b47fd5994caf1844",
     "_data/i18n/de.yml": "46db11cc3ef63e20bc48dcca3ab2862df70ddfd7e6e1647982fbd0c632b8b1c2",
     "_data/i18n/en.yml": "85e4c35236c1d6383f98041463a257d4664781801eff33fb39ab005e0bab7a53",
-    "_data/shell.yml": "0be72e3af99c4c171cd8d080e5e7f026479937b206b4dd77a67b89635720cfb0",
+    "_data/shell.yml": "5b581f657e963e8394b706774bdbe539406bb30439ca7f15ba0c2477402fce95",
     "_data/tool.json": "d35251d8412eea499fb9a28e6c7c624bdc92f6a44d0e81e6d45988ef7a22cbce",
     "_includes/command.html": "0c09b4b72f111e75803ca0011cd42b4beb80b49c9e8264d90043cf702fc87d26",
     "_includes/copy.html": "02ec81c6288df394b6986786d7a2b7a9b1ce210c5a256868a73638296a12fcf9",
     "_includes/options.html": "b5b8ea1decb0054d5a9b0c11d05b5dd800fba82d716afcb388ec9597e819c52c",
     "_includes/shell.html": "477e118dc78384c311c39c497d4d711f3f6a883d521ee2ea8adc2c1e51114202",
-    "_includes/site-footer.html": "92c4d81bae31462a0a131956bbeb95d461a024aa1d96aa4396a6c5b199d7f150",
+    "_includes/site-footer.html": "23c213552a326cc2d469f1e4ea2c836b6ee61c839636d758d059fe572fc490aa",
     "_includes/site-header.html": "3cfe3358560ad56aac8ac086f02dc5ef4e8e1c47fb103f7adcfede96fa92ffb2",
     "_includes/structured-data.html": "bf431e678f527f76ebd860ff2dcca6876b62ea9ee2dbeb7f10fb86fe3da66b21",
     "_layouts/commands.html": "a49a46c76be8559248cafa3024b6b26708b9cec6d597fa0d7985bf7d4a1a50ae",
