@@ -2,15 +2,18 @@ name: Docs
 
 # Builds the project website and deploys it to GitHub Pages: the Jekyll site in
 # site/ (English at the root, German under /de/) with the TypeDoc API reference mounted under /api/. The command reference
-# is read from the built CLI. Publishes on every new version tag so the site
-# reflects the latest release; also runnable manually.
+# is read from the built CLI. Publishes on every new version tag, when site/ changes on
+# main, and by hand.
 #
 # One-time repo setting: Settings -> Pages -> Build and deployment -> Source ->
 # "GitHub Actions".
 on:
   push:
+    branches: [main]
     tags:
       - 'v*'
+    paths:  # counts for main only, a tag is always built
+      - 'site/**'
   workflow_dispatch:
 
 # Least privilege at the workflow level: only read. The Pages/OIDC write scopes
