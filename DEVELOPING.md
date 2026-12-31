@@ -865,8 +865,11 @@ start, the command tree of the built CLI (`site/scripts/cli-reference.mjs`), `Us
 also says where the published manifest and the built program are: `manifest:
 apps/cli/package.json`, `program: apps/cli/dist/src/cli/program.js`) and
 `site/_data/project.yml` (the German intro and the access requirements); the rest of `site/` is
-identical in every maschinenlesbar.org CLI, so change it in all of them together. When the
-README intro changes, update the German intro in `site/_data/project.yml`.
+identical in every maschinenlesbar.org CLI. Its originals are in `kit/` of the organisation
+website's repository (`maschinenlesbar-org.github.io`): change them there and copy them into
+every CLI with `node kit/sync.mjs`. `site/kit.json` holds the kit's version and the
+checksums; the site build stops if a shared file was edited here. When the README intro
+changes, update the German intro in `site/_data/project.yml`.
 
 The build also writes `sitemap.xml`: every page in both languages, and `/api/`. Crawlers
 find it through `robots.txt` at the root of maschinenlesbar.org, which only the

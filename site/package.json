@@ -8,10 +8,11 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "check:kit": "node scripts/check-kit.mjs",
     "build:css": "node scripts/vendor-css.mjs",
     "build:js": "banira compile components/copy-command.ts -o assets/js --no-source-map",
     "build:cli": "node scripts/cli-reference.mjs",
-    "build:assets": "npm run build:css && npm run build:js && npm run build:cli",
+    "build:assets": "npm run check:kit && npm run build:css && npm run build:js && npm run build:cli",
     "test": "banira test components/*.ts && banira lint components/*.ts --strict",
     "build": "npm run build:assets && bundle exec jekyll build",
     "serve": "npm run build:assets && bundle exec jekyll serve --livereload"

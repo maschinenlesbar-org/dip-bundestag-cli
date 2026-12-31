@@ -1,0 +1,31 @@
+{
+  "about": "Shared files, copied from kit/ in maschinenlesbar-org/maschinenlesbar-org.github.io. Do not edit them here.",
+  "version": 1,
+  "files": {
+    ".gitignore": "2b7b59afc7e9cbe6dab4979118175499afd7a25cd2147945b6d1956cf413cd85",
+    "404.html": "40ef362acde481e7d1574be0ea7026188dafd50d0992ba0bea6adac7892df257",
+    "Gemfile": "d9dc17c0c07c51b47402e13acc566981b670dd7507c61702f5f04ce44bb90d6e",
+    "Gemfile.lock": "ccb6b89f9b886e9451fe8caea62f9d83ea8a3950ce10eb98b47fd5994caf1844",
+    "_data/i18n/de.yml": "d61253cc7d3b19e73b3726c0212b6c45c3657ced6347b6c8980d7861a28b741b",
+    "_data/i18n/en.yml": "f70de8d7694cdba8880cdc0eaa469c84343eab263a2f4ff40b3b262ca7e312f8",
+    "_includes/command.html": "28b6ff7e6cb1bb218425b6c42e1aace0d331bfa47253b3f5a40deeae0cc15252",
+    "_includes/copy.html": "02ec81c6288df394b6986786d7a2b7a9b1ce210c5a256868a73638296a12fcf9",
+    "_includes/options.html": "cb195527567bb2605e339d82484726b309bce949eee859f1be57954c22a62f34",
+    "_includes/structured-data.html": "bf431e678f527f76ebd860ff2dcca6876b62ea9ee2dbeb7f10fb86fe3da66b21",
+    "_layouts/commands.html": "257691b95ecbd62cfbc2f8e4315885307249be763a9a6f94c8323773f7835158",
+    "_layouts/default.html": "7161ee1fdc959da70e8e2606361adf3c2ad55fdf8b80082c6546b36a08f0b77a",
+    "_layouts/doc.html": "66060c691fecd9a7e8aad939bb685539045dcc1860855717044351f9b35b258d",
+    "_layouts/home.html": "21087238c39957bd13a78520f914f38108eea8e3dff3376348da4945ad676d8f",
+    "_plugins/project.rb": "21915d6d6c7c778f8673b035237dc3d000ad074472c579c6ae14670c54e9b21a",
+    "assets/css/site.css": "9de0d4554b27708f6cba647b2c1e3fedee595aff92fc2e781e7ac9da04c1fca7",
+    "components/copy-command.ts": "9b54c98c586e0befff60a054a8194aeb533f928918fcaccc96d642d2cce19bfb",
+    "de/index.html": "aa1d01cc7e9930cab0da2bd9822a8d9745988034f8b4fca57b6ba9085e07a05b",
+    "index.html": "68e12c295396a9f3f92ecf16e2fe38fd0adfe750e507e1630cf590d5fe98247e",
+    "package-lock.json": "5893222d105cda6c157c77a68e6f25f68df30cb1fee9ec17d64517973ac5a750",
+    "package.json": "085565579fe5e187430c386a587c67879ac3b3327ec8d3532dd8f0156b3f11ea",
+    "scripts/check-kit.mjs": "1650c0b2c9c89062bcef37723e487a36918b6edeb6e1093582e798db7ab1d1ea",
+    "scripts/cli-reference.mjs": "9fee54181189b30caf22b9f51ae576b49ee9170c7a06424e8d6941f5fb652632",
+    "scripts/vendor-css.mjs": "d46ed426abed27f60200508e048fa1d063ac0cd8c5cc6b5b593bca4db9981ed5",
+    "sitemap.xml": "f7e56a9c2a738e49887dfbbca9d310daf8e05b7bd9b3d1631f43af224ebcf01f"
+  }
+}
