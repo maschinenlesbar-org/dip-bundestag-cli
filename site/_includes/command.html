@@ -6,7 +6,7 @@
   Reads only include.* on purpose: Liquid's `assign` is global and a caller's loop
   variable of the same name would shadow it, so plain variables break under recursion.
 {%- endcomment -%}
-<article class="command flow" id="{{ include.command.id }}">
+<article class="command" id="{{ include.command.id }}">
   <h{{ include.level | at_most: 4 }} class="command-name"><a href="#{{ include.command.id }}"><code>{{ include.command.path }}</code></a></h{{ include.level | at_most: 4 }}>
   {%- if include.command.description != "" %}
   <p lang="en">{{ include.command.description | escape }}</p>

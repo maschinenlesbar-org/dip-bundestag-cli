@@ -8,37 +8,19 @@
 {%- endif -%}
 {%- assign alternates = site.pages | where: "ref", page.ref -%}
 {%- comment -%}
-  Title, description and link preview. The home page is titled after the repository and
-  its package description; a page can set `description`. German pages without one take
-  the first sentence of the German intro (cut at a word if it is long). The preview image
-  and the icons are the organisation website's (site.org_url): assets/img/social-<lang>.png,
-  favicon.*, apple-touch-icon.png.
+  Title, description and link preview. The preview image and the icons are the organisation
+  website's (site.org_url): assets/img/social-<lang>.png, favicon.*, apple-touch-icon.png.
 {%- endcomment -%}
+{%- assign says = site.data.tool[page.lang] -%}
 {%- if page.title -%}
-  {%- assign share_title = page.title | append: ' — ' | append: r.name -%}
-{%- elsif page.lang == site.default_lang -%}
-  {%- assign share_title = r.name | append: ': ' | append: r.description -%}
+  {%- assign share_title = page.title | append: ' – ' | append: r.bin | append: ' – maschinenlesbar.org' -%}
 {%- else -%}
-  {%- assign share_title = r.name | append: ': ' | append: t.home.eyebrow -%}
+  {%- assign share_title = r.bin | append: ': ' | append: says.title | append: ' – maschinenlesbar.org' -%}
 {%- endif -%}
-{%- if page.description -%}
-  {%- assign desc = page.description -%}
-{%- elsif page.layout == "commands" -%}
+{%- if page.layout == "commands" -%}
   {%- assign desc = t.commands.intro | replace: "%bin%", r.bin | replace: "%version%", r.version -%}
-{%- elsif page.lang == site.default_lang -%}
-  {%- assign desc = r.description -%}
 {%- else -%}
-  {%- assign intro_text = r.intro[page.lang].markdown | markdownify | strip_html | normalize_whitespace -%}
-  {%- assign desc = intro_text | split: ". " | first | strip -%}
-  {%- if desc.size > 160 -%}
-    {%- assign words = desc | truncate: 154, "" | split: " " | pop -%}
-    {%- assign last_word = words | last -%}
-    {%- if last_word == "–" or last_word == "-" -%}{%- assign words = words | pop -%}{%- endif -%}
-    {%- assign desc = words | join: " " | append: " …" -%}
-  {%- else -%}
-    {%- assign last_char = desc | slice: -1 -%}
-    {%- unless last_char == "." -%}{%- assign desc = desc | append: "." -%}{%- endunless -%}
-  {%- endif -%}
+  {%- assign desc = page.description | default: says.text | remove: '`' -%}
 {%- endif -%}
 {%- assign desc = desc | strip_html | normalize_whitespace -%}
 {%- assign image = site.org_url | append: 'assets/img/social-' | append: page.lang | append: '.png' -%}
@@ -62,7 +44,7 @@
   <link rel="icon" href="{{ site.org_url }}favicon.ico" sizes="32x32">
   <link rel="icon" href="{{ site.org_url }}favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{{ site.org_url }}apple-touch-icon.png">
-  <meta property="og:site_name" content="{{ r.name }}">
+  <meta property="og:site_name" content="maschinenlesbar.org">
   <meta property="og:title" content="{{ share_title | escape }}">
   <meta property="og:description" content="{{ desc | escape }}">
   <meta property="og:url" content="{{ page.url | absolute_url }}">
@@ -79,50 +61,29 @@
   <meta property="og:image:alt" content="{{ t.meta.image_alt | escape }}">
   <meta name="twitter:card" content="summary_large_image">
   {%- include structured-data.html %}
-  {%- assign sheets = "tokens,base,theme,utilities,card,badge" | split: "," %}
-  {%- for sheet in sheets %}
-  <link rel="stylesheet" href="{{ '/assets/vendor/fylgja/' | append: sheet | append: '.css' | relative_url }}">
-  {%- endfor %}
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+  {%- if page.layout == "commands" %}
   <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  {%- endif %}
   <script type="module" src="{{ '/assets/js/copy-command.js' | relative_url }}"></script>
 </head>
 <body>
-  <a class="sr-only skip-link" href="#main">{{ t.nav.skip }}</a>
-
-  <header class="site-header">
-    <nav class="container" aria-label="{{ t.nav.label }}">
-      <a class="brand" href="{{ home | relative_url }}"><code>{{ r.bin }}</code> <span class="brand-org">maschinenlesbar.org</span></a>
-      <ul role="list">
-        <li><a href="{{ home | append: 'commands/' | relative_url }}"{% if page.ref == 'commands' %} aria-current="page"{% endif %}>{{ t.nav.commands }}</a></li>
-        {%- for slug in r.docs %}
-        {%- assign doc_ref = 'doc/' | append: slug %}
-        <li><a href="{{ home | append: slug | append: '/' | relative_url }}"{% if page.ref == doc_ref %} aria-current="page"{% endif %}>{{ t.nav[slug] }}</a></li>
-        {%- endfor %}
-        <li><a href="{{ '/api/' | relative_url }}">{{ t.nav.api }}</a></li>
-        <li><a href="{{ r.github_url }}">{{ t.nav.github }}</a></li>
-        {%- for alt in alternates %}
-        {%- unless alt.lang == page.lang %}
-        <li class="lang-switch"><a href="{{ alt.url | relative_url }}" hreflang="{{ alt.lang }}" lang="{{ alt.lang }}"><span class="sr-only">{{ t.nav.language }}: </span>{{ site.data.i18n[alt.lang].name }}</a></li>
-        {%- endunless %}
-        {%- endfor %}
-      </ul>
+{%- capture sub %}
+    <strong>{{ r.bin }}</strong>
+    <nav aria-label="{{ r.bin }}">
+      <a href="{{ home | relative_url }}"{% if page.ref == 'home' %} aria-current="page"{% endif %}>{{ t.nav.home }}</a>
+      <a href="{{ home | append: 'commands/' | relative_url }}"{% if page.ref == 'commands' %} aria-current="page"{% endif %}>{{ t.nav.commands }}</a>
+      {%- for slug in r.docs %}
+      {%- assign doc_ref = 'doc/' | append: slug %}
+      <a href="{{ home | append: slug | append: '/' | relative_url }}"{% if page.ref == doc_ref %} aria-current="page"{% endif %}>{{ t.nav[slug] }}</a>
+      {%- endfor %}
+      <a href="{{ '/api/' | relative_url }}">{{ t.nav.api }}</a>
     </nav>
-  </header>
-
-  <main id="main" class="container">
-    {{ content }}
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <p>{{ t.footer.part_of | replace: "%org_url%", site.org_url }}</p>
-      <p>
-        <a href="{{ r.github_url }}">{{ r.repository }}</a> ·
-        <a href="{{ r.npm_url }}">{{ r.package }}</a> ·
-        <a href="{% if page.lang == site.default_lang %}{{ site.plugins_url }}{% else %}{{ site.plugins_url }}{{ page.lang }}/{% endif %}">{{ t.footer.plugins }}</a> ·
-        {{ t.footer.license }}
-      </p>
-    </div>
-  </footer>
+{%- endcapture %}
+{% include site-header.html section="tools" sub=sub %}
+<main id="main" class="w">
+{{ content }}
+</main>
+{% include site-footer.html %}
 </body>
 </html>

@@ -1,0 +1,10 @@
+{%- comment -%}
+  Sets for the caller: `shell` (the shared texts in the page's language) and `family` (the
+  start page of maschinenlesbar.org in that language; on that website itself, which has no
+  `org_url`, a path, so a preview stays local).
+{%- endcomment -%}
+{%- assign shell = site.data.shell[page.lang] -%}
+{%- assign family = site.org_url | default: '/' -%}
+{%- unless page.lang == site.default_lang -%}
+  {%- assign family = family | append: page.lang | append: '/' -%}
+{%- endunless -%}

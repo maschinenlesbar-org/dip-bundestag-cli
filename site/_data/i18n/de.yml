@@ -1,66 +1,58 @@
-# Deutsche Oberflächentexte, gemeinsam für alle CLI-Websites von maschinenlesbar.org.
-# Gleiche Schlüssel wie en.yml (sonst bricht der Build ab).
-# Platzhalter wie %bin% setzen die Templates ein.
+# Deutsche Texte, gemeinsam für die Websites aller Tools. Gleiche Schlüssel wie en.yml (sonst
+# bricht der Build ab). Platzhalter wie %bin% setzen die Templates ein. Titel und Beschreibung
+# eines Tools stehen in tool.json.
 
 name: Deutsch
 
 nav:
-  label: Hauptnavigation
+  home: Übersicht
   commands: Befehle
   usage: Anleitung
   examples: Beispiele
   glossary: Glossar
   api: API
-  github: GitHub
-  language: Sprache
-  skip: Zum Inhalt springen
 
 home:
-  eyebrow: Kommandozeilen-Tool und TypeScript-Bibliothek
-  install_title: Installation
-  install_text: "Benötigt Node.js %node% oder neuer. Installiert den Befehl <code>%bin%</code>:"
-  quickstart_title: Schnellstart
-  commands_title: Befehle
-  commands_more: Alle Befehle, Argumente und Optionen
-  access_title: Zugang
-  skills_title: Skills für Claude Code
-  skills_text: >-
-    Das Plugin <code>%plugin%</code> bringt Claude bei, <code>%bin%</code> zu nutzen.
-    Installation über den Marketplace von maschinenlesbar.org:
-  skills_more: Beschreibungen und Voraussetzungen der Skills
-  skills_examples: Was die Skills beantworten, mit echten Beispielen
-  library_title: TypeScript-Bibliothek
-  library_text: >-
-    <code>%package%</code> ist auch ein typisierter API-Client, den Sie in eigenem Code
-    importieren können – ohne HTTP-Abhängigkeiten zur Laufzeit.
-  api_link: API-Referenz
-  developing_link: Nutzung als Bibliothek und Architektur
-  data_title: Das Werkzeug, nicht die Daten
-  data_text: >-
-    Die Daten stammen vom Anbieter hinter der API und unterliegen dessen Bedingungen – siehe
-    <a href="%url%">DATA_LICENSE.md</a>. Der Code steht unter AGPL-3.0-or-later –
-    siehe <a href="%licensing%">LICENSING.md</a>.
   version: Version
-  english_note: >-
-    Die Beschreibungen der Befehle stammen direkt aus der CLI und sind englisch.
+  cli_title: Auf der Kommandozeile
+  cli_text: "Sie brauchen Node.js %node% oder neuer."
+  commands: Alle Befehle
+  mcp_title: Als MCP-Server
+  mcp_text: "Für Claude und andere KI-Programme. In Claude Code:"
+  mcp_more: Andere Programme, Docker und Optionen (englisch)
+  plugin_title: Als Plugin für Claude Code
+  plugin_text: "Damit lernt Claude Code, <code>%bin%</code> zu bedienen:"
+  plugin_examples: Beispiele
+  plugin_more: Was das Plugin kann (englisch)
+  documents_title: Dokumente dazu
+  documents_text: Dokumente von %site% finden Sie in der
+  terms_title: Bedingungen
+  terms_text: >-
+    Für die Daten gelten die <a href="%data%">Bedingungen der Stelle, von der sie kommen</a>.
+    Das Programm ist kostenlos und steht unter der <a href="%licensing%">AGPL-3.0</a>.
+  source: Quellcode auf GitHub
 
+# Neben der Quelle, wie auf der Tools-Seite
 access:
-  open: Kein Konto, kein API-Schlüssel, keine Konfiguration – installieren und loslegen.
+  open: kein Konto nötig
+  key: Schlüssel nötig
+  account: Konto nötig
+
+access_text:
+  open: ""
   key: >-
-    Benötigt den kostenlosen, öffentlich dokumentierten API-Schlüssel: per
-    <code>--api-key</code> oder über <code>%env%</code>. Es ist kein Schlüssel enthalten; woher
-    Sie ihn bekommen, steht in der <a href="%readme%">README</a>.
+    Sie brauchen einen kostenlosen API-Schlüssel. Sie geben ihn mit <code>--api-key</code> oder
+    in der Variable <code>%env%</code> an. Woher Sie ihn bekommen, steht in der
+    <a href="%readme%">README</a>.
   account: >-
-    Benötigt ein kostenloses Konto beim Datenanbieter: <code>%token%</code> setzen oder
-    <code>%user%</code> und <code>%password%</code>. Es sind keine Zugangsdaten enthalten; wie Sie
-    sich registrieren, steht in der <a href="%readme%">README</a>.
+    Sie brauchen ein kostenloses Konto bei der Datenbank. Geben Sie <code>%token%</code> an oder
+    <code>%user%</code> und <code>%password%</code>. Wie Sie sich registrieren, steht in der
+    <a href="%readme%">README</a>.
 
 commands:
   title: Befehle
-  intro: Alle Befehle, Argumente und Optionen von <code>%bin%</code> %version%, direkt aus der CLI gelesen.
-  note: >-
-    Die Beschreibungen der Befehle, Argumente und Optionen stammen direkt aus der CLI und sind
-    englisch.
+  intro: Alle Befehle, Argumente und Optionen von <code>%bin%</code> %version%.
+  note: Die Beschreibungen stammen aus dem Programm und sind englisch.
   global_title: Globale Optionen
   global_text: Diese Optionen gelten für jeden Befehl.
   arguments: Argumente
@@ -74,29 +66,19 @@ commands:
 
 doc:
   note: Dieses Dokument gibt es nur auf Englisch.
-  source: Quelle auf GitHub ansehen
+  source: Diesen Text auf GitHub ansehen
 
 meta:
   locale: de_DE
-  image_alt: "maschinenlesbar.org: Staat und Verwaltung, durchsuchbar und maschinenlesbar."
+  image_alt: "maschinenlesbar.org: Suchmaschine für Politik und Verwaltung"
 
 notfound:
   title: Seite nicht gefunden
-  text: >-
-    Unter dieser Adresse gibt es auf der Website von <code>%bin%</code> nichts. Vielleicht
-    ist die Seite umgezogen, oder der Link enthält einen Tippfehler.
+  text: Unter dieser Adresse gibt es nichts.
   home: "Startseite von %bin%"
-  org: maschinenlesbar.org
-  tools: Alle Tools und ihre Websites
+  tools: Alle Tools
 
 copy:
   label: Kopieren
   copied: Kopiert
-  failed: Kopieren fehlgeschlagen – bitte den Text markieren.
-
-footer:
-  part_of: >-
-    Teil von <a href="%org_url%">maschinenlesbar.org</a> – offene APIs aus Staat und Verwaltung
-    auf der Kommandozeile
-  plugins: Plugins für Claude Code
-  license: AGPL-3.0-or-later
+  failed: Kopieren fehlgeschlagen. Bitte markieren Sie den Text.

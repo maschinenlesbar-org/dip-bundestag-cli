@@ -1,0 +1,20 @@
+{%- comment -%}
+  The header of every website. The first row is the same everywhere; `section` says where in
+  it this page is: search, tools or blog. `sub` is the second row of a tool's website.
+{%- endcomment -%}
+{%- include shell.html -%}
+<a class="hidden skip" href="#main">{{ shell.skip }}</a>
+<header>
+  <div class="top"><div class="w">
+    <a class="brand" href="{{ family }}">maschinenlesbar.org</a>
+    <nav aria-label="{{ shell.menu }}">
+      <a href="{{ family }}"{% if include.section == 'search' %} aria-current="{% if include.sub or page.ref != 'home' %}true{% else %}page{% endif %}"{% endif %}>{{ shell.search }}</a>
+      <a href="{{ family }}tools/"{% if include.section == 'tools' %} aria-current="{% if page.ref == 'tools' %}page{% else %}true{% endif %}"{% endif %}>{{ shell.tools }}</a>
+      <a href="{{ family }}blog/"{% if include.section == 'blog' %} aria-current="{% if page.ref == 'blog' %}page{% else %}true{% endif %}"{% endif %}>{{ shell.blog }}</a>
+    </nav>
+    <div class="account"><a href="{{ site.data.shell.search_url }}login">{{ shell.login }}</a></div>
+  </div></div>
+  {%- if include.sub %}
+  <div class="top sub"><div class="w">{{ include.sub | strip }}</div></div>
+  {%- endif %}
+</header>

@@ -1,12 +1,11 @@
-# Website of this CLI. Everything in site/ is shared by every maschinenlesbar.org CLI
-# except this file and _data/project.yml; see "Website" in DEVELOPING.md.
+# Website of this tool. The only file in site/ that belongs to this repository; see "Website" in
+# DEVELOPING.md.
 
 repository: maschinenlesbar-org/dip-bundestag-cli
 url: https://maschinenlesbar.org
 baseurl: /dip-bundestag-cli
 
 org_url: https://maschinenlesbar.org/
-plugins_url: https://maschinenlesbar.org/plugins/
 
 # Read by _plugins/project.rb: the repository root with package.json, README.md, dist/ ...
 project_root: ..

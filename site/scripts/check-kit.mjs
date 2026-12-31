@@ -6,9 +6,9 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Checksum of a text file; the line endings of a Windows checkout don't count. */
-export const checksum = (file) =>
-  createHash('sha256').update(readFileSync(file, 'utf8').replaceAll('\r\n', '\n')).digest('hex');
+/** Checksum of a text; the line endings of a Windows checkout don't count. */
+export const checksumOf = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
+export const checksum = (file) => checksumOf(readFileSync(file, 'utf8'));
 
 /** The shared files in a site folder that are missing or not as the kit delivered them. */
 export const changedFiles = (site, files) =>

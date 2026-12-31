@@ -94,10 +94,10 @@ class CopyCommand extends HTMLElement {
                     inset-block-start: var(--copy-command-inset, 0.4rem);
                     inset-inline-end: var(--copy-command-inset, 0.4rem);
                     padding: 0.2rem 0.6rem;
-                    border: 1px solid color-mix(in oklab, var(--root-bg, #fff) 70%, var(--root-fg, #000));
-                    border-radius: 0.4rem;
-                    background: var(--root-bg, #fff);
-                    color: var(--root-fg, #000);
+                    border: 1px solid var(--field, #5c5c5c);
+                    border-radius: 6px;
+                    background: var(--page, #fff);
+                    color: var(--ink, #000);
                     font: inherit;
                     font-size: 0.8rem;
                     cursor: pointer;

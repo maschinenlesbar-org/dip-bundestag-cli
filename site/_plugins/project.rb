@@ -1,10 +1,10 @@
 # Builds this CLI's website from the repository itself.
 #
-# Reads ../package.json, the README (intro paragraph and quick start), the command
-# tree of the built CLI (_data/cli.json, written by scripts/cli-reference.mjs),
-# Usage.md, EXAMPLE.md, GLOSSARY.md, the Claude Code plugin and skills, and
-# _data/project.yml (the only repo-specific texts), and exposes them as
-# site.data["repo"].
+# Reads ../package.json, the command tree of the built CLI (_data/cli.json, written by
+# scripts/cli-reference.mjs), Usage.md, EXAMPLE.md, GLOSSARY.md, the Claude Code plugin and the
+# MCP server's package.json, and exposes them as site.data["repo"]. What the tool is called and
+# does is in _data/tool.json, its entry in the list of tools (site/_data/tools.json in
+# maschinenlesbar-org.github.io), which kit/sync.mjs copies here.
 #
 # Every page exists in each language listed under `languages` in _config.yml: the
 # default language at the root, the others under /<lang>/. Pages that translate
@@ -33,31 +33,22 @@ module ProjectSite
 
       cli = site.data["cli"] or
         raise fatal("_data/cli.json is missing: run `npm run build` in the repository root, then `npm run build:cli` in site/")
-      project = site.data.fetch("project")
+      tool = site.data["tool"] or raise fatal("_data/tool.json is missing: run `node kit/sync.mjs` in maschinenlesbar-org.github.io")
+      raise fatal("_data/tool.json says #{tool["bin"]}, the CLI is called #{cli["bin"]}") unless tool["bin"] == cli["bin"]
       repository = site.config.fetch("repository")
       ref = ENV.fetch("SITE_REF", "main")
       blob = "https://github.com/#{repository}/blob/#{ref}"
       manifest = site.config.fetch("manifest", "package.json")
       package = JSON.parse(File.read(File.join(root, manifest)))
-      readme = File.read(File.join(root, "README.md"))
       docs = DOCS.select { |_, file| File.exist?(File.join(root, file)) }
       baseurl = site.config.fetch("baseurl", "")
       prefix = ->(lang) { lang == default_lang ? "/" : "/#{lang}/" }
       link_context = ->(lang) { { baseurl: baseurl, prefix: prefix.call(lang), blob: blob, repository: repository, ref: ref, docs: docs, languages: languages } }
 
-      intro_en = readme_intro(readme) or raise fatal("README.md has no intro paragraph")
-      intro = languages.to_h do |lang|
-        text = lang == default_lang ? intro_en : project.dig(lang, "intro")
-        if text.to_s.strip.empty?
-          Jekyll.logger.warn "Project site:", "no #{lang} intro in _data/project.yml, using English"
-          [lang, { "markdown" => rewrite_links(intro_en, link_context.call(lang)), "lang" => default_lang }]
-        else
-          [lang, { "markdown" => rewrite_links(text.strip, link_context.call(lang)), "lang" => nil }]
-        end
-      end
-
       plugin_file = File.join(root, ".claude-plugin", "plugin.json")
       plugin = File.exist?(plugin_file) ? JSON.parse(File.read(plugin_file)) : nil
+      mcp_file = File.join(root, "apps", "mcp", "package.json")
+      mcp = File.exist?(mcp_file) ? JSON.parse(File.read(mcp_file)) : nil
 
       site.data["repo"] = {
         "name" => repository.split("/").last,
@@ -69,18 +60,16 @@ module ProjectSite
         "npm_url" => "https://www.npmjs.com/package/#{package.fetch("name")}",
         "version" => package.fetch("version"),
         "license" => package["license"],
-        "description" => package["description"],
         "node" => package.dig("engines", "node").to_s[/\d+/],
         "bin" => cli.fetch("bin"),
-        "intro" => intro,
-        "quickstart" => quickstart(readme),
-        "access" => project.fetch("access", { "type" => "open" }),
         "docs" => docs.keys,
         "plugin" => plugin && plugin["name"],
-        "skills" => skills(root),
-        "data_license_url" => File.exist?(File.join(root, "DATA_LICENSE.md")) ? "#{blob}/DATA_LICENSE.md" : nil,
+        # `server` is its short name in a client's config, as in MCP.md.
+        "mcp" => mcp && { "package" => mcp["name"], "bin" => mcp["bin"].keys.first,
+                          "server" => mcp["bin"].keys.first.delete_suffix("-mcp"), "readme_url" => "#{blob}/MCP.md" },
+        "data_license_url" => "#{blob}/DATA_LICENSE.md",
+        "skills_url" => "#{blob}/SKILLS.md",
         "licensing_url" => "#{blob}/LICENSING.md",
-        "developing_url" => "#{blob}/DEVELOPING.md",
       }
 
       languages.each do |lang|
@@ -141,29 +130,6 @@ module ProjectSite
       end.sort
     end
 
-    # The first plain paragraph before the first "## " heading: not a heading, badge
-    # row, quote, list or the website link line.
-    def readme_intro(readme)
-      head = readme.split(/^## /, 2).first
-      head.split(/\n\s*\n/).map(&:strip).find do |para|
-        !para.empty? && !para.start_with?("#", "[![", ">", "- ", "* ", "**Website:**")
-      end&.gsub(/\s*\n\s*/, " ")
-    end
-
-    # The first shell code block of the README's quick-start (or CLI/usage) section.
-    def quickstart(readme)
-      section = readme.split(/^(?=## )/).find { |s| s.match?(/\A## (Quick ?start|CLI|Usage)\b/i) }
-      section && section[/^```(?:bash|sh|shell|console)?[ \t]*\n(.*?)^```/m, 1]&.rstrip
-    end
-
-    def skills(root)
-      Dir.glob(File.join(root, "skills", "*", "SKILL.md")).sort.map do |file|
-        front = File.read(file)[/\A---\s*\n(.*?)\n---\s*$/m, 1]
-        meta = front ? YAML.safe_load(front) : {}
-        meta["name"] || File.basename(File.dirname(file))
-      end
-    end
-
     # Rewrites repository-relative Markdown links, and links to this repository's own files
     # on GitHub (`…/blob/<ref>/<path>`), outside code blocks: the README and
     # the documents (and their translations) go to this site's pages in the same
@@ -193,7 +159,8 @@ module ProjectSite
       ctx[:docs].each do |slug, file|
         [file, *ctx[:languages].map { |lang| translation(file, lang) }].each { |f| pages[f] = "#{slug}/" }
       end
-      page = pages[path]
+      # The start page has its own texts, so a chapter of the README is on GitHub.
+      page = pages[path] unless path == "README.md" && anchor
       if page
         "#{ctx[:baseurl]}#{ctx[:prefix]}#{page}#{suffix}"
       elsif path.match?(/\.(png|jpe?g|gif|svg|webp)\z/i)

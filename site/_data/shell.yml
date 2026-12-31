@@ -1,0 +1,28 @@
+# Texts of the header and the footer all websites of maschinenlesbar.org share, and the
+# address of the search. Both languages need the same keys (kit/sync.test.mjs checks it).
+
+search_url: https://suche.maschinenlesbar.org/
+
+en:
+  separator: " – "
+  skip: Skip to content
+  menu: Main menu
+  search: Search
+  tools: Tools
+  blog: Blog
+  login: Log in
+  footer: More
+  contact: Contact
+  language: Language
+
+de:
+  separator: " – "
+  skip: Zum Inhalt springen
+  menu: Hauptmenü
+  search: Suche
+  tools: Tools
+  blog: Blog
+  login: Anmelden
+  footer: Weiteres
+  contact: Kontakt
+  language: Sprache

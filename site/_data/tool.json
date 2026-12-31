@@ -1,0 +1,20 @@
+{
+  "repo": "dip-bundestag-cli",
+  "bin": "dip",
+  "example": "dip vorgang list --filter f.titel=Klimaschutz",
+  "access": {
+    "type": "key",
+    "env": "DIP_API_KEY"
+  },
+  "documents": "bundestag.de",
+  "de": {
+    "title": "Drucksachen, Protokolle und Gesetzgebungsverfahren",
+    "by": "Bundestag",
+    "text": "`dip` sucht im Informationssystem des Bundestages (DIP) nach Vorgängen, Drucksachen, Plenarprotokollen, Aktivitäten und Personen. Drucksachen und Protokolle gibt es auch im Volltext."
+  },
+  "en": {
+    "title": "Printed papers, minutes and legislation",
+    "by": "Bundestag",
+    "text": "`dip` searches the information system of the Bundestag (DIP) for procedures, printed papers, plenary minutes, activities and people. Papers and minutes are also available in full text."
+  }
+}

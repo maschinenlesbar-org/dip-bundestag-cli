@@ -1,0 +1,17 @@
+{%- comment -%}
+  The footer of every website, with the language switch. Reads `alternates`, the page in all
+  languages, from the layout.
+{%- endcomment -%}
+{%- include shell.html -%}
+<footer><nav class="w" aria-label="{{ shell.footer }}">
+  <a href="{{ family }}">{{ shell.search }}</a>
+  <a href="{{ family }}tools/">{{ shell.tools }}</a>
+  <a href="{{ family }}blog/">{{ shell.blog }}</a>
+  <a href="{{ family }}#contact">{{ shell.contact }}</a>
+  <a href="https://github.com/maschinenlesbar-org">GitHub</a>
+  {%- for alt in alternates %}
+  {%- unless alt.lang == page.lang %}
+  <a href="{{ alt.url | relative_url }}" hreflang="{{ alt.lang }}" lang="{{ alt.lang }}"><span class="hidden" lang="{{ page.lang }}">{{ shell.language }}: </span>{{ site.data.i18n[alt.lang].name }}</a>
+  {%- endunless %}
+  {%- endfor %}
+</nav></footer>

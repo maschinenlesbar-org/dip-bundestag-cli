@@ -1,7 +1,7 @@
 {
   "name": "site",
   "private": true,
-  "description": "Website of a maschinenlesbar.org CLI: Jekyll, banira web components, Fylgja CSS",
+  "description": "Website of a maschinenlesbar.org tool: Jekyll and a banira web component",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "engines": {
@@ -9,20 +9,14 @@
   },
   "scripts": {
     "check:kit": "node scripts/check-kit.mjs",
-    "build:css": "node scripts/vendor-css.mjs",
     "build:js": "banira compile components/copy-command.ts -o assets/js --no-source-map",
     "build:cli": "node scripts/cli-reference.mjs",
-    "build:assets": "npm run check:kit && npm run build:css && npm run build:js && npm run build:cli",
+    "build:assets": "npm run check:kit && npm run build:js && npm run build:cli",
     "test": "banira test components/*.ts && banira lint components/*.ts --strict",
     "build": "npm run build:assets && bundle exec jekyll build",
     "serve": "npm run build:assets && bundle exec jekyll serve --livereload"
   },
   "devDependencies": {
-    "@fylgja/badge": "2.1.0",
-    "@fylgja/base": "2.2.0",
-    "@fylgja/card": "2.0.3",
-    "@fylgja/tokens": "2.3.0",
-    "@fylgja/utilities": "2.2.0",
     "banira": "0.6.1"
   }
 }

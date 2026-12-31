@@ -854,27 +854,21 @@ and the image index, and the release attaches the archive, the image SBOMs and `
 
 ## Website
 
-The project website — <https://maschinenlesbar.org/dip-bundestag-cli/> in English and
-<https://maschinenlesbar.org/dip-bundestag-cli/de/> in German — is built from `site/`
-with [Jekyll](https://jekyllrb.com/), [banira](https://sebs.github.io/banira/) web components
-and [Fylgja](https://fylgja.dev/) CSS, and deployed by `docs.yml` together with the TypeDoc API
-reference under `/api/`. Its content comes from this repository: the README intro and quick
-start, the command tree of the built CLI (`site/scripts/cli-reference.mjs`), `Usage.md`,
-`GLOSSARY.md` and its German version `GLOSSARY.de.md`, the skills, and the skill examples in
-`EXAMPLE.md` and `EXAMPLE.de.md`. The only repo-specific files are `site/_config.yml` (which
-also says where the published manifest and the built program are: `manifest:
-apps/cli/package.json`, `program: apps/cli/dist/src/cli/program.js`) and
-`site/_data/project.yml` (the German intro and the access requirements); the rest of `site/` is
-identical in every maschinenlesbar.org CLI. Its originals are in `kit/` of the organisation
-website's repository (`maschinenlesbar-org.github.io`): change them there and copy them into
-every CLI with `node kit/sync.mjs`. `site/kit.json` holds the kit's version and the
-checksums; the site build stops if a shared file was edited here. When the README intro
-changes, update the German intro in `site/_data/project.yml`.
+The website — <https://maschinenlesbar.org/dip-bundestag-cli/> in English and
+<https://maschinenlesbar.org/dip-bundestag-cli/de/> in German — is built from `site/` with
+[Jekyll](https://jekyllrb.com/) and one [banira](https://sebs.github.io/banira/) web component,
+and deployed by `docs.yml` together with the TypeDoc API reference under `/api/`. The command
+reference is read from the built CLI (`site/scripts/cli-reference.mjs`), the documents are
+`Usage.md`, `EXAMPLE.md` and `GLOSSARY.md` with their German versions, where they exist.
 
-The build also writes `sitemap.xml`: every page in both languages, and `/api/`. Crawlers
-find it through `robots.txt` at the root of maschinenlesbar.org, which only the
-organisation website can serve; its `site/_data/sites.yml` lists every site's sitemap, so a
-new CLI gets a line there.
+Only `site/_config.yml` belongs to this repository; it also says where the published manifest
+(`apps/cli/package.json`) and the built program (`apps/cli/dist/src/cli/program.js`) are. Everything else in `site/` is copied from
+`kit/` of `maschinenlesbar-org.github.io` with `node kit/sync.mjs`: change it there. Title,
+description, source and example of this tool (`site/_data/tool.json`) come from the list of
+tools in the same repository, `site/_data/tools.json`, which also makes the page
+<https://maschinenlesbar.org/tools/> and names every site's sitemap in `robots.txt`.
+`site/kit.json` holds the kit's version and checksums; the build stops if a copied file was
+edited here.
 
 Every page carries a description and Open Graph tags for link previews, and the home
 pages schema.org JSON-LD (`SoftwareApplication`); the preview image and the icons are the
