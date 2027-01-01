@@ -219,6 +219,7 @@ tools/interop/       # the built MCP server against the official MCP client (own
 tools/pack/          # prepack/postpack: ship the client (dist/node_modules) and commander in the tarball
 tools/bump.mjs       # version bump + commit + tag of every published app (npm run bump)
 tsconfig.docs.json   # TypeDoc only: the package entry, with the client read from its sources
+typedoc.json         # TypeDoc only: the link from the API reference back to the tool's page
 ```
 
 - **The client is its own package** so the MCP app shares it with the CLI. It is
