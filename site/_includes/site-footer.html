@@ -10,6 +10,7 @@
   <a href="{{ site.data.shell.discord_url }}">Discord</a>
   <a href="{{ site.data.shell.bluesky_url }}">Bluesky</a>
   <a href="https://github.com/maschinenlesbar-org">GitHub</a>
+  <a href="{{ family }}{{ shell.imprint_page }}">{{ shell.imprint }}</a>
   {%- for alt in alternates %}
   {%- unless alt.lang == page.lang %}
   <a href="{{ alt.url | relative_url }}" hreflang="{{ alt.lang }}" lang="{{ alt.lang }}"><span class="hidden" lang="{{ page.lang }}">{{ shell.language }}: </span>{{ site.data.i18n[alt.lang].name }}</a>

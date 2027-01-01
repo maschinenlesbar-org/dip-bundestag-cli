@@ -12,6 +12,8 @@ en:
   search: Search
   tools: Tools
   blog: Blog
+  imprint: Imprint
+  imprint_page: imprint/
   login: Log in
   footer: More
   language: Language
@@ -23,6 +25,8 @@ de:
   search: Suche
   tools: Tools
   blog: Blog
+  imprint: Impressum
+  imprint_page: impressum/
   login: Anmelden
   footer: Weiteres
   language: Sprache
